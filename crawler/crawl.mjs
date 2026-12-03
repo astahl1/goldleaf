@@ -1,0 +1,176 @@
+// Gold Leaf COA crawler.
+// Starts from brand COA index pages (sources.json), follows each COA link to the
+// lab's viewer or PDF, reads the terpene panel, and writes site/data/products.json.
+// Polite by design: obeys robots.txt, one request at a time per host, delay between hits,
+// identifies itself, and caches what it has already read.
+import { chromium } from 'playwright';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { linesFromItems, parseCOA } = require('./coa-parser.cjs');
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const OUT = process.env.OUT || path.join(ROOT, 'site/data/products.json');
+const CACHE = process.env.CACHE || path.join(ROOT, 'crawler/cache.json');
+const UA = 'GoldLeafStandardBot/0.1 (+https://github.com/gold-leaf-standard; collects public cannabis COAs)';
+const DELAY_MS = +(process.env.CRAWL_DELAY_MS || 4000);
+const MAX_PER_SOURCE = +(process.env.MAX_PER_SOURCE || 200);
+const ONLY = process.env.ONLY_SOURCE || '';
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
+const readJson = async (f, d) => { try { return JSON.parse(await fs.readFile(f, 'utf8')) } catch { return d } };
+
+// ---------- robots.txt ----------
+const robotsCache = new Map();
+export function robotsAllows(txt, url, agent = 'GoldLeafStandardBot') {
+  const p = new URL(url); const target = p.pathname + p.search;
+  const groups = []; let cur = null;
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim(); if (!line) continue;
+    const [k, ...rest] = line.split(':'); const v = rest.join(':').trim(); const key = k.trim().toLowerCase();
+    if (key === 'user-agent') { if (!cur || cur.rules.length) { cur = { agents: [], rules: [] }; groups.push(cur) } cur.agents.push(v.toLowerCase()) }
+    else if ((key === 'allow' || key === 'disallow') && cur) cur.rules.push({ allow: key === 'allow', path: v });
+  }
+  const mine = groups.filter(g => g.agents.some(a => a !== '*' && agent.toLowerCase().includes(a)));
+  const rules = (mine.length ? mine : groups.filter(g => g.agents.includes('*'))).flatMap(g => g.rules);
+  let best = null;
+  for (const r of rules) {
+    if (!r.path) continue;
+    const re = new RegExp('^' + r.path.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+    if (re.test(target) && (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow))) best = r;
+  }
+  return !best || best.allow;
+}
+async function allowed(url) {
+  const origin = new URL(url).origin;
+  if (!robotsCache.has(origin)) {
+    let txt = '';
+    try { const r = await fetch(origin + '/robots.txt', { headers: { 'user-agent': UA }, redirect: 'follow' }); if (r.ok && /text\/plain/.test(r.headers.get('content-type') || '')) txt = await r.text() } catch {}
+    robotsCache.set(origin, txt);
+  }
+  return robotsAllows(robotsCache.get(origin), url);
+}
+const lastHit = new Map();
+async function polite(url) { const h = new URL(url).host; const w = (lastHit.get(h) || 0) + DELAY_MS - Date.now(); if (w > 0) await sleep(w); lastHit.set(h, Date.now()) }
+
+// ---------- discovery: brand COA index page -> [{name, code, category, url}] ----------
+async function discover(page, src) {
+  await polite(src.url);
+  await page.goto(src.url, { waitUntil: 'networkidle', timeout: 60000 });
+  return page.evaluate(({ linkPattern }) => {
+    const re = new RegExp(linkPattern || 'confidentlims|labware\\.cloud|\\.pdf($|\\?)|coa|certificate', 'i');
+    const seen = new Set(), out = [];
+    for (const a of document.querySelectorAll('a[href]')) {
+      const href = a.href; if (!re.test(href) || seen.has(href) || href === location.href) continue;
+      if (!/confidentlims|labware|\.pdf/i.test(href) && !/certificate|coa/i.test(a.textContent)) continue;
+      seen.add(href);
+      // product label: nearest preceding heading or the card's text
+      let el = a, label = '';
+      for (let i = 0; i < 6 && el && !label; i++) {
+        el = el.parentElement; if (!el) break;
+        const h = el.querySelector('h1,h2,h3,h4,h5,h6,strong,.title');
+        if (h && h.textContent.trim() && !/view certificate/i.test(h.textContent)) label = h.textContent.trim();
+      }
+      if (!label) label = a.textContent.trim();
+      const [name, code] = label.split('|').map(s => s.trim());
+      out.push({ name, code: code || '', url: href });
+    }
+    return out;
+  }, { linkPattern: src.linkPattern });
+}
+
+// ---------- reading one COA (PDF or lab viewer page) ----------
+let pdfjs;
+async function pdfLines(buf) {
+  pdfjs ||= require('pdfjs-dist/legacy/build/pdf.js');
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  let L = [];
+  for (let i = 1; i <= doc.numPages; i++) L = L.concat(linesFromItems((await (await doc.getPage(i)).getTextContent()).items));
+  return L;
+}
+async function readCOA(ctx, url) {
+  await polite(url);
+  if (/\.pdf($|\?)/i.test(url)) {
+    const r = await fetch(url, { headers: { 'user-agent': UA } });
+    return { kind: 'pdf', lines: await pdfLines(Buffer.from(await r.arrayBuffer())) };
+  }
+  const page = await ctx.newPage();
+  const pdfs = [];
+  page.on('response', r => { if (/application\/pdf/.test(r.headers()['content-type'] || '')) pdfs.push(r) });
+  try {
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+    // Confident LIMS share links point to the full report on app.confidentlims.com
+    const full = await page.$$eval('a[href*="/report/public/"]', as => as.map(a => a.href)[0]).catch(() => null);
+    if (full && full !== page.url()) { await polite(full); await page.goto(full, { waitUntil: 'networkidle', timeout: 60000 }) }
+    await page.waitForTimeout(2500);
+    // expand collapsed sections (terpenes are often folded)
+    for (const b of await page.$$('button:has-text("Terpene"), [role=tab]:has-text("Terpene")')) { try { await b.click({ timeout: 2000 }); await page.waitForTimeout(800) } catch {} }
+    if (pdfs.length) return { kind: 'pdf', lines: await pdfLines(await pdfs[0].body()), final: page.url() };
+    const text = await page.evaluate(() => document.body.innerText);
+    const meta = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('meta[property^="og:"],meta[name=description]')].map(m => [m.getAttribute('property') || m.name, m.content])));
+    const lines = text.split(/\n+/).map(l => l.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return { kind: 'html', lines, meta, final: page.url() };
+  } finally { await page.close() }
+}
+
+function toProduct(src, item, coa) {
+  const p = parseCOA(coa.lines);
+  const meta = coa.meta || {};
+  const desc = meta['og:description'] || '';
+  if (!p.lab) { const m = desc.match(/Tested by (.+?) on/i); if (m) p.lab = m[1] }
+  if (p.totalTHC == null) { const m = desc.match(/THC:\s*([\d.]+)%/i); if (m) p.totalTHC = +m[1] }
+  if (p.totalCBD == null) { const m = desc.match(/CBD:\s*([\d.]+)%/i); if (m) p.totalCBD = +m[1] }
+  const name = item.name || p.productName || meta['og:title'] || 'Unknown product';
+  const strain = (p.strain && p.strain.length > 2 ? p.strain : name).replace(/\b\d+(\.\d+)?\s*(g|mg|oz|ml)\b.*$/i, '').replace(/\b(all in one|preroll|pre-roll|vape|cart|flower)\b/gi, '').replace(/\s+/g, ' ').trim();
+  const terpCount = Object.values(p.terpenes).filter(v => v > 0).length;
+  return {
+    id: (p.sampleId || p.metrc || 'c-' + sha(item.url)).replace(/[^A-Za-z0-9-]/g, '-'),
+    productName: name, strain, brand: src.brand, licensee: src.license || p.licensee || '',
+    category: item.category || p.matrix || '', matrix: p.matrix || item.category || '',
+    sampleId: p.sampleId || '', metrc: p.metrc || '', lot: p.lot || item.code || '',
+    lab: p.lab || '', labPermit: p.labPermit || '', reportDate: p.reportDate || '',
+    totalTHC: p.totalTHC ?? null, totalCBD: p.totalCBD ?? null, totalTerpenes: p.totalTerpenes ?? null,
+    terpenes: p.terpenes, coaUrl: item.url, sourcePage: src.url,
+    verified: true, verification: 'Read from the lab COA linked on the brand’s own website',
+    status: terpCount ? 'ok' : 'no-terpenes', crawledAt: new Date().toISOString(),
+  };
+}
+
+async function main() {
+  const sources = (await readJson(process.env.SOURCES || path.join(ROOT, 'crawler/sources.json'), [])).filter(s => !ONLY || s.brand === ONLY);
+  const cache = await readJson(CACHE, {});
+  const existing = await readJson(OUT, []);
+  const byUrl = new Map(existing.filter(p => p.coaUrl).map(p => [p.coaUrl, p]));
+  const keep = existing.filter(p => !p.coaUrl);            // hand-added records (e.g. uploaded PDFs)
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const ctx = await browser.newContext({ userAgent: UA + ' Chrome/124' });
+  const page = await ctx.newPage();
+  const log = [];
+  for (const src of sources) {
+    if (!(await allowed(src.url))) { log.push(`skip ${src.url}: robots.txt`); continue }
+    let items = [];
+    try { items = (await discover(page, src)).slice(0, MAX_PER_SOURCE) } catch (e) { log.push(`discover failed ${src.url}: ${e.message}`); continue }
+    log.push(`${src.brand}: ${items.length} COA links`);
+    for (const item of items) {
+      if (cache[item.url]?.status === 'ok' && byUrl.has(item.url)) continue;   // already read
+      if (!(await allowed(item.url))) { log.push(`  skip ${item.url}: robots.txt`); continue }
+      try {
+        const coa = await readCOA(ctx, item.url);
+        const prod = toProduct(src, item, coa);
+        byUrl.set(item.url, prod); cache[item.url] = { at: prod.crawledAt, status: prod.status };
+        log.push(`  ${prod.status === 'ok' ? 'ok ' : 'no terpenes'} ${prod.productName}`);
+        if (process.env.DUMP_TEXT) await fs.writeFile(path.join(ROOT, 'crawler', `dump-${sha(item.url)}.txt`), coa.lines.join('\n'));
+      } catch (e) { log.push(`  fail ${item.url}: ${e.message.split('\n')[0]}`) }
+    }
+  }
+  await browser.close();
+  const all = [...keep, ...byUrl.values()].sort((a, b) => String(a.productName).localeCompare(b.productName));
+  await fs.writeFile(OUT, JSON.stringify(all, null, 1));
+  await fs.writeFile(CACHE, JSON.stringify(cache, null, 1));
+  console.log(log.join('\n'));
+  console.log(`\n${all.length} products, ${all.filter(p => p.status !== 'no-terpenes').length} with terpene data`);
+}
+if (process.argv[1] && process.argv[1].endsWith('crawl.mjs')) main().catch(e => { console.error(e); process.exit(1) });

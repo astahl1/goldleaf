@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="New York cannabis products checked against their lab certificates of analysis.">
+<style>html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>Gold Leaf Standard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product, trustworthy like a lab report
+   IDEA a certificate of analysis turned into a consumer label: every product carries its terpene fingerprint and a gold continuity seal
+   PICTURE the terpene fingerprint: aroma-coloured bars per terpene, advertised profile marked against it
+   COLOUR deep leaf green band, white ground, gold leaf accent, terpene hues from their aromas
+   TYPE Outfit 700 + Inter
+   LAYOUT green header band with nav; library as list of fingerprint cards; product page = fingerprint left, seal + lab facts right; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1512);--ink:light-dark(#13221c,#e9efe9);--mute:light-dark(#55645d,#9fb0a7);--line:light-dark(#dfe6e1,#22312b);--panel:light-dark(#f4f7f4,#121e19);--leaf:#0e3b2c;--leaf2:light-dark(#165a43,#5fbf93);--gold:light-dark(#9a7116,#d9b45a);--goldfill:#d4a73a;--bad:light-dark(#b23a1c,#f08a6c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h2{font-size:24px}h3{font-size:18px}
+a{color:var(--leaf2)}
+button,input,select,textarea{font:inherit}
+.gut{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--leaf);color:#f3f0e4;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:0}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:clamp(26px,4vw,36px);color:#fff}
+.seal{width:40px;height:40px;flex:none}
+.tag{color:#d9c78f;font-size:15px;margin:6px 0 16px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{color:#cfe0d6;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;white-space:nowrap;font-weight:500}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{padding-block:28px 64px}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--leaf2);background:var(--leaf2);color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;text-decoration:none;font-weight:600}
+:root .btn{color:light-dark(#fff,#0c1512)}
+.btn.ghost{background:transparent;color:var(--leaf2)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+label{font-weight:500;font-size:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grid2{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px;min-height:36px}
+.chip.on{background:var(--leaf2);border-color:var(--leaf2);color:light-dark(#fff,#0c1512)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.card:hover{border-color:var(--leaf2)}
+.strip{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 8px;background:var(--line)}
+.strip span{display:block;height:100%}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid var(--line);white-space:nowrap}
+.badge.gold{border-color:var(--gold);color:var(--gold)}
+.badge.ok{border-color:var(--leaf2);color:var(--leaf2)}
+.badge.warn{border-color:var(--bad);color:var(--bad)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.bar .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .track{height:22px;background:var(--panel);border-radius:6px;position:relative}
+.bar .fill{height:100%;border-radius:6px}
+.bar .adv{position:absolute;right:-2px;top:-4px;font-size:11px;font-weight:700;color:var(--gold)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar.adv-on .track{outline:2px solid var(--goldfill);outline-offset:1px}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;font-size:14px;margin:0}
+.facts dt{color:var(--mute)}.facts dd{margin:0;overflow-wrap:anywhere}
+.big{font-family:Outfit,sans-serif;font-size:clamp(34px,6vw,52px);font-weight:700;line-height:1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:12px;margin:16px 0}
+.kpi b{display:block;font-family:Outfit,sans-serif;font-size:26px}
+.kpi span{font-size:13px;color:var(--mute)}
+.note{border-left:3px solid var(--goldfill);padding:8px 12px;background:var(--panel);border-radius:0 8px 8px 0;font-size:14px}
+.scale{display:flex;gap:6px;flex-wrap:wrap}
+.scale button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.scale button.on{background:var(--goldfill);border-color:var(--goldfill);color:#1d1503}
+.q{padding:14px 0;border-top:1px solid var(--line)}
+.q:first-child{border-top:0}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center}
+.drop.hot{border-color:var(--leaf2)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:32px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);margin-top:16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9}
+.sealbig{width:120px;height:120px;flex:none}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,7.6em) minmax(0,1fr) 3.8em}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<header class="gut">
+  <div class="wrap">
+    <div class="brand">
+      <svg class="seal" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#d4a73a"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="#0e3b2c" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M20 9c5 4 7 9 6 14-1 4-4 6-6 8-2-2-5-4-6-8-1-5 1-10 6-14z" fill="#0e3b2c"/><path d="M20 12v18" stroke="#d4a73a" stroke-width="1.2"/></svg>
+      <h1>Gold Leaf Standard</h1>
+    </div>
+    <p class="tag">New York cannabis, checked against its lab results.</p>
+    <nav id="nav">
+      <a href="#library" data-r="library">Library</a>
+      <a href="#scan" data-r="scan">Scan a product</a>
+      <a href="#me" data-r="me">My terpenes</a>
+      <a href="#add" data-r="add">Add a COA</a>
+      <a href="#about" data-r="about">How it works</a>
+    </nav>
+  </div>
+</header>
+<main class="gut"><div class="wrap" id="view"><p class="muted">Loading the product library…</p></div></main>
+
+<script src="local-store.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+{
+const TERPS = [
+  ['alpha-pinene', 'α-Pinene', ['α-Pinene','alpha-Pinene','a-Pinene','Alpha Pinene']],
+  ['camphene', 'Camphene', ['Camphene']],
+  ['myrcene', 'β-Myrcene', ['β-Myrcene','beta-Myrcene','b-Myrcene','Myrcene']],
+  ['beta-pinene', 'β-Pinene', ['β-Pinene','beta-Pinene','b-Pinene','Beta Pinene']],
+  ['carene', 'Δ-3-Carene', ['Δ-3-Carene','3-Carene','delta-3-Carene','Carene']],
+  ['alpha-terpinene', 'α-Terpinene', ['α-Terpinene','alpha-Terpinene']],
+  ['cis-ocimene', 'cis-β-Ocimene', ['cis-β-Ocimene','cis-Ocimene','cis-beta-Ocimene']],
+  ['limonene', 'Limonene', ['D-Limonene','d-Limonene','Limonene']],
+  ['p-cymene', 'p-Cymene', ['p-Cymene']],
+  ['trans-ocimene', 'trans-β-Ocimene', ['trans-β-Ocimene','trans-Ocimene','trans-beta-Ocimene']],
+  ['ocimene', 'Ocimene', ['Ocimene','β-Ocimene','beta-Ocimene']],
+  ['eucalyptol', 'Eucalyptol', ['Eucalyptol','1,8-Cineole']],
+  ['gamma-terpinene', 'γ-Terpinene', ['γ-Terpinene','gamma-Terpinene']],
+  ['terpinolene', 'Terpinolene', ['Terpinolene']],
+  ['linalool', 'Linalool', ['Linalool']],
+  ['isopulegol', 'Isopulegol', ['Isopulegol']],
+  ['geraniol', 'Geraniol', ['Geraniol']],
+  ['caryophyllene', 'β-Caryophyllene', ['β-Caryophyllene','beta-Caryophyllene','b-Caryophyllene','Caryophyllene']],
+  ['humulene', 'α-Humulene', ['α-Humulene','alpha-Humulene','Humulene']],
+  ['cis-nerolidol', 'cis-Nerolidol', ['cis-Nerolidol']],
+  ['trans-nerolidol', 'trans-Nerolidol', ['trans-Nerolidol']],
+  ['nerolidol', 'Nerolidol', ['Nerolidol']],
+  ['guaiol', 'Guaiol', ['Guaiol']],
+  ['caryophyllene-oxide', 'Caryophyllene Oxide', ['Caryophyllene Oxide','Caryophyllene oxide']],
+  ['bisabolol', 'α-Bisabolol', ['α-Bisabolol','alpha-Bisabolol','Bisabolol']],
+  ['terpineol', 'α-Terpineol', ['α-Terpineol','alpha-Terpineol','Terpineol']],
+  ['fenchol', 'Fenchol', ['Fenchol','Fenchyl Alcohol']],
+  ['valencene', 'Valencene', ['Valencene']],
+  ['phellandrene', 'α-Phellandrene', ['α-Phellandrene','alpha-Phellandrene']],
+  ['farnesene', 'trans-β-Farnesene', ['trans-β-Farnesene','β-Farnesene','Farnesene']],
+];
+
+function linesFromItems(items) {
+  const rows = [];
+  for (const it of items) {
+    if (!it.str || !it.str.trim()) continue;
+    const y = it.transform[5], x = it.transform[4];
+    let r = rows.find(r => Math.abs(r.y - y) < 2.5);
+    if (!r) { r = { y, parts: [] }; rows.push(r); }
+    r.parts.push({ x, s: it.str });
+  }
+  rows.sort((a, b) => b.y - a.y);
+  return rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s.trim()).join(' ').replace(/\s+/g, ' '));
+}
+
+function parseCOA(lines) {
+  const text = lines.join('\n');
+  const out = { terpenes: {}, warnings: [] };
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const VAL = '(ND|<\\s?LOQ|<\\s?LOD|NR|[0-9]*\\.?[0-9]+)';
+  // terpenes: find the terpene section, parse rows "Name value ..."
+  let unit = 'pct';
+  const tStart = lines.findIndex(l => /terpene/i.test(l) && /(profile|testing|analysis)/i.test(l) && !/procedure|requested/i.test(l));
+  const scope = tStart >= 0 ? lines.slice(tStart) : lines;
+  const head = scope.slice(0, 8).join(' ');
+  if (/mg\s*\/\s*g/i.test(head) && !/%/.test(head)) unit = 'mgg';
+  for (const line of scope) {
+    if (/total terpenes/i.test(line)) {
+      const m = line.match(/total terpenes\s*\(?[^0-9]*?([0-9]*\.?[0-9]+)/i);
+      if (m && out.totalTerpenes == null) out.totalTerpenes = unit === 'mgg' ? +m[1] / 10 : +m[1];
+      continue;
+    }
+    for (const [key, , aliases] of TERPS) {
+      if (out.terpenes[key] !== undefined) continue;
+      const hit = aliases.find(a => new RegExp('^' + esc(a) + '\\s+' + VAL + '(\\s|$)', 'i').test(line));
+      if (!hit) continue;
+      // avoid "Caryophyllene" alias catching "Caryophyllene Oxide"
+      if (key === 'caryophyllene' && /oxide/i.test(line)) continue;
+      const m = line.match(new RegExp('^' + esc(hit) + '\\s+' + VAL, 'i'));
+      const raw = m[1];
+      let v = /^[0-9.]+$/.test(raw) ? +raw : 0;
+      if (unit === 'mgg') v = v / 10;
+      out.terpenes[key] = v;
+      break;
+    }
+  }
+  if (out.totalTerpenes == null) {
+    const s = Object.values(out.terpenes).reduce((a, b) => a + b, 0);
+    if (s) out.totalTerpenes = +s.toFixed(4);
+  }
+  const pick = re => { const m = text.match(re); return m ? m[1].trim() : ''; };
+  out.totalTHC = parseFloat(pick(/Total THC[^\n]*?([0-9]+\.?[0-9]*)\s*%/i)) || null;
+  out.totalCBD = parseFloat(pick(/Total CBD[^\n]*?([0-9]+\.?[0-9]*)\s*%/i)) || null;
+  out.sampleId = pick(/\b(S\d{2}-\d{4,6})\b/) || pick(/Sample ID[#:\s]*([A-Z0-9-]{5,})/i);
+  out.reportDate = pick(/Report Date\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
+  out.metrc = pick(/\b(1A4[0-9A-F]{21})\b/);
+  if (!out.metrc) {
+    const i = lines.findIndex(l => /^1A4[0-9A-F]{5,22}$/.test(l));
+    if (i >= 0) {
+      const need = 24 - lines[i].length;
+      const tail = lines.slice(i + 1, i + 4).find(l => new RegExp('^[0-9A-F]{' + need + '}$').test(l));
+      if (tail) out.metrc = lines[i] + tail;
+    }
+  }
+  out.lab = /MCR Labs/i.test(text) ? 'MCR Labs' : pick(/Laboratory\s*:?\s*([A-Z][A-Za-z0-9 &.,-]{2,40})/);
+  out.labPermit = pick(/(OCM-CPL-\d{4}-\d+)/);
+  out.licensee = pick(/(OCM-[A-Z]{3,5}-\d{2}-\d{6})/);
+  // sample line from table "S26-02323 Blackberry Moonrock 14g Flower Adult Use 11/9/2026"
+  const sl = lines.find(l => out.sampleId && l.startsWith(out.sampleId + ' ') && /\d+\/\d+\/\d+/.test(l));
+  if (sl) {
+    const rest = sl.slice(out.sampleId.length + 1);
+    const m = rest.match(/^(.*?)\s+(Flower|Pre-?Roll|Concentrate|Vape|Edible|Infused[^ ]*|Extract|Tincture)\b\s*(.*?)\s+\d+\/\d+\/\d+/i);
+    if (m) { out.productName = m[1]; out.matrix = m[2]; out.sampleType = m[3]; }
+  }
+  if (!out.productName) out.productName = pick(/Sample Name\s*:?\s*([^\n]+)/i);
+  out.strain = (out.productName || '').replace(/\b\d+(\.\d+)?\s*(g|mg|oz|ml)\b/gi, '').replace(/\s+/g, ' ').trim();
+  out.client = pick(/\n([A-Z][A-Za-z0-9 &.'-]+?(LLC|Inc\.?|Corp\.?|Co\.|Farms?|Cannabis))\b/);
+  const li = lines.findIndex(l => /^Lot #/i.test(l));
+  if (li >= 0) { const ll = lines.slice(li + 1, li + 5).find(l => /^\S+\s+\d+\s+\d+$/.test(l)); if (ll) out.lot = ll.split(' ')[0]; }
+  if (!Object.keys(out.terpenes).length) out.warnings.push('No terpene table found');
+  return out;
+}
+
+
+
+const INFO = {
+  caryophyllene:['#b5562f','Peppery, spicy','black pepper, cloves'],
+  limonene:['#e0ad00','Citrus','lemon and orange peel'],
+  myrcene:['#7a4e8c','Earthy, musky, ripe fruit','mango, hops'],
+  humulene:['#8a6a3b','Woody, herbal','hops'],
+  farnesene:['#7cb342','Green apple, floral','apple skin'],
+  linalool:['#9b7fd1','Floral','lavender'],
+  'alpha-pinene':['#2e7d4f','Pine','pine needles, rosemary'],
+  'beta-pinene':['#5e9e6e','Pine, herbal','dill, parsley'],
+  bisabolol:['#e39b6b','Soft floral, honey','chamomile'],
+  terpinolene:['#2a9d8f','Fresh, floral pine','lilac, tea tree'],
+  ocimene:['#88c0a0','Sweet, herbal','mint, basil'],'cis-ocimene':['#88c0a0','Sweet, herbal','mint, basil'],'trans-ocimene':['#6fae8a','Sweet, herbal','mint, basil'],
+  terpineol:['#c27ba0','Lilac','lilac, pine'],
+  fenchol:['#6c8ebf','Camphor, lemon-pine','basil'],
+  'trans-nerolidol':['#c99595','Woody, floral','jasmine, tea tree'],'cis-nerolidol':['#c99595','Woody, floral','jasmine, tea tree'],nerolidol:['#c99595','Woody, floral','jasmine'],
+  'caryophyllene-oxide':['#9c7b62','Dry, woody','basil, oregano'],
+  camphene:['#4f7d6b','Damp woodland','fir needles'],
+  guaiol:['#7f8f5a','Piney, rose','cypress'],
+  valencene:['#f08c2e','Sweet citrus','Valencia orange'],
+  eucalyptol:['#4aa3b5','Minty, cooling','eucalyptus'],
+  geraniol:['#d36a8a','Rose','geranium'],
+};
+const TNAME = Object.fromEntries(TERPS.map(t => [t[0], t[1]]));
+const col = k => (INFO[k] || ['#9aa0a6'])[0];
+const nm = k => TNAME[k] || k;
+
+// Illustrative reference library: dominant terpenes as commonly published for each strain.
+// Placeholder until replaced by aggregated NY COA data.
+const REF = [
+  ['Blue Dream',['myrcene','alpha-pinene','caryophyllene']],
+  ['OG Kush',['myrcene','limonene','caryophyllene']],
+  ['Sour Diesel',['caryophyllene','myrcene','limonene']],
+  ['Granddaddy Purple',['myrcene','alpha-pinene','caryophyllene']],
+  ['Jack Herer',['terpinolene','caryophyllene','alpha-pinene']],
+  ['Gelato',['caryophyllene','limonene','humulene']],
+  ['Wedding Cake',['limonene','caryophyllene','myrcene']],
+  ['Girl Scout Cookies',['caryophyllene','limonene','humulene']],
+  ['Gorilla Glue #4',['caryophyllene','myrcene','limonene']],
+  ['Durban Poison',['terpinolene','myrcene','ocimene']],
+  ['Super Lemon Haze',['terpinolene','caryophyllene','myrcene']],
+  ['Northern Lights',['myrcene','caryophyllene','limonene']],
+];
+
+const CONCERNS = [['stress','Stress'],['anxiety','Anxiety'],['insomnia','Insomnia'],['appetite','Appetite issues'],['pain','Pain'],['nausea','Nausea'],['mood','Mood'],['glaucoma','Glaucoma-related pressure']];
+const RATINGS = [['flavor','Flavor & aroma','Unpleasant','Exceptional'],['effects','Effects & feeling','Weak or negative','Strong and positive'],['potency','Potency vs. expectations','Too weak','Just right'],['visual','Visual appeal','Poor','Top shelf'],['value','Price vs. value','Overpriced','Excellent value'],['overall','Would you buy it again?','Never','Absolutely']];
+const EFFECTS = ['Relaxed','Euphoric','Focused','Sleepy','Creative','Hungry','Anxious','Paranoid','Dry mouth','Headache'];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const V = $('#view');
+let db = null, user = null, uid = null, canEdit = false;
+let products = {}, reports = {}, ready = false, dbErr = '';
+
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+// ---------- terpene math ----------
+const ranked = p => Object.entries(p.terpenes || {}).filter(([,v]) => v > 0).sort((a,b) => b[1]-a[1]);
+function continuity(p, adv){
+  if (!adv || !adv.length) return null;
+  const top = ranked(p).map(e => e[0]);
+  const w = [3,2,1]; let s = 0, tot = 0; const rows = [];
+  adv.slice(0,3).forEach((t,i) => {
+    const pos = top.indexOf(t); let c = 0;
+    if (pos === i) c = 1; else if (pos >= 0 && pos < 3) c = .85; else if (pos >= 3 && pos < 5) c = .5; else if (pos >= 5) c = .2;
+    s += w[i]*c; tot += w[i]; rows.push({t, i, pos, c});
+  });
+  const score = Math.round(100*s/tot);
+  return {score, rows, label: score >= 80 ? 'Strong match' : score >= 50 ? 'Partial match' : 'Weak match'};
+}
+function advertisedFor(p){
+  if (p.advertised && p.advertised.terpenes && p.advertised.terpenes.length) return {terps:p.advertised.terpenes, src:p.advertised.source || 'Advertised by brand or menu'};
+  const r = REF.find(r => r[0].toLowerCase() === String(p.strain||'').toLowerCase());
+  return r ? {terps:r[1], src:'Reference library (illustrative)'} : null;
+}
+const nearest = p => REF.map(([n,t]) => ({n, ...continuity(p,t)})).sort((a,b) => b.score-a.score).slice(0,3);
+function cosine(a,b){const k=new Set([...Object.keys(a),...Object.keys(b)]);let d=0,x=0,y=0;k.forEach(t=>{const u=a[t]||0,v=b[t]||0;d+=u*v;x+=u*u;y+=v*v});return x&&y?d/Math.sqrt(x*y):0}
+
+function agg(pid){
+  const out = {n:0, c:{}, r:{}, eff:{}};
+  Object.values(reports).forEach(doc => { const e = (doc.entries||{})[pid]; if (!e) return; out.n++;
+    Object.entries(e.concerns||{}).forEach(([k,v]) => { (out.c[k] ||= []).push(v) });
+    Object.entries(e.ratings||{}).forEach(([k,v]) => { (out.r[k] ||= []).push(v) });
+    (e.effects||[]).forEach(f => out.eff[f] = (out.eff[f]||0)+1);
+  });
+  return out;
+}
+const avg = a => a && a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+
+// ---------- small renderers ----------
+const strip = p => { const r = ranked(p), tot = r.reduce((a,e)=>a+e[1],0)||1; return `<div class="strip" aria-hidden="true">${r.map(([k,v])=>`<span style="width:${(100*v/tot).toFixed(2)}%;background:${col(k)}" title="${esc(nm(k))}"></span>`).join('')}</div>` };
+function sealSvg(score, label){
+  const a = Math.max(0, Math.min(100, score||0)) / 100, r = 50, C = 2*Math.PI*r;
+  return `<svg class="sealbig" viewBox="0 0 120 120" role="img" aria-label="${esc(label)} ${score}%"><circle cx="60" cy="60" r="58" fill="var(--panel)"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="#d4a73a" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C*a).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-family="Outfit" font-weight="700" font-size="30" fill="var(--ink)">${score}</text><text x="60" y="84" text-anchor="middle" font-size="11" fill="var(--mute)">of 100</text></svg>`;
+}
+function fingerprint(p, adv){
+  const r = ranked(p); if (!r.length) return '<p class="muted">No terpenes above the lab’s limit of quantitation.</p>';
+  const max = r[0][1];
+  return `<div class="bars">${r.map(([k,v]) => { const ai = adv ? adv.indexOf(k) : -1; return `<div class="bar ${ai>=0?'adv-on':''}"><span class="t"><span class="dot" style="background:${col(k)}"></span>${esc(nm(k))}</span><span class="track"><span class="fill" style="display:block;width:${(100*v/max).toFixed(1)}%;background:${col(k)}"></span>${ai>=0?`<span class="adv">#${ai+1} advertised</span>`:''}</span><span class="v">${v.toFixed(3)}%</span></div>` }).join('')}</div>`;
+}
+
+// ---------- views ----------
+let libQ = '', libT = '', libC = '';
+function viewLibrary(){
+  const list = Object.values(products);
+  const tops = {}; list.forEach(p => { const t = ranked(p)[0]; if (t) tops[t[0]] = 1 });
+  let items = list.filter(p => {
+    const q = libQ.toLowerCase();
+    const hay = [p.productName,p.strain,p.brand,p.metrc,p.sampleId,p.lab,...Object.keys(p.terpenes||{}).filter(k=>p.terpenes[k]>0).map(nm)].join(' ').toLowerCase();
+    return (!q || hay.includes(q)) && (!libT || (ranked(p)[0]||[])[0] === libT);
+  });
+  if (libC) items.sort((a,b) => (avg(agg(b.id).c[libC])??-1) - (avg(agg(a.id).c[libC])??-1));
+  V.innerHTML = `
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:16px">
+    <div><h2>Product library</h2><p class="muted small" style="margin:4px 0 0">${list.length} product${list.length===1?'':'s'} with a lab certificate of analysis on file</p></div>
+    <a class="btn ghost" href="#scan">Scan a product</a>
+  </div>
+  <input id="q" type="search" placeholder="Search strain, brand, terpene, METRC or lab sample ID" value="${esc(libQ)}">
+  <div style="margin:14px 0 6px" class="small muted">Dominant terpene</div>
+  <div class="chips" id="tchips"><button class="chip ${!libT?'on':''}" data-t="">Any</button>${Object.keys(tops).map(k=>`<button class="chip ${libT===k?'on':''}" data-t="${esc(k)}"><span class="dot" style="background:${col(k)}"></span>${esc(nm(k))}</button>`).join('')}</div>
+  <div style="margin:14px 0 6px" class="small muted">Sort by community-reported relief for</div>
+  <div class="chips" id="cchips"><button class="chip ${!libC?'on':''}" data-c="">Newest</button>${CONCERNS.map(([k,l])=>`<button class="chip ${libC===k?'on':''}" data-c="${k}">${l}</button>`).join('')}</div>
+  <div class="cards" style="margin-top:20px">${items.map(card).join('') || `<div class="empty">${list.length ? 'No products match that search.' : emptyMsg()}</div>`}</div>`;
+  $('#q').oninput = e => { libQ = e.target.value; const pos = e.target.selectionStart; viewLibrary(); const q=$('#q'); q.focus(); q.setSelectionRange(pos,pos) };
+  V.querySelectorAll('#tchips .chip').forEach(b => b.onclick = () => { libT = b.dataset.t; viewLibrary() });
+  V.querySelectorAll('#cchips .chip').forEach(b => b.onclick = () => { libC = b.dataset.c; viewLibrary() });
+}
+function emptyMsg(){ return !ready ? 'Connecting to the library…' : dbErr ? esc(dbErr) : 'No products yet. <a href="#add">Add the first COA</a>.' }
+function card(p){
+  const adv = advertisedFor(p), c = continuity(p, adv && adv.terps), a = agg(p.id), top = ranked(p).slice(0,3);
+  const cr = libC && a.c[libC] ? `<span class="badge ok">${CONCERNS.find(x=>x[0]===libC)[1]} relief ${avg(a.c[libC]).toFixed(1)}/5 · ${a.c[libC].length}</span>` : '';
+  return `<a class="card" href="#p-${encodeURIComponent(p.id)}">
+    <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h3>${esc(p.productName||p.strain)}</h3><div class="small muted">${esc(p.brand||'Unknown brand')} · ${esc(p.matrix||'')}</div></div>
+    ${c ? `<span class="badge gold" title="Advertised vs. COA">${c.score}</span>` : ''}</div>
+    ${strip(p)}
+    <div class="small">${top.map(([k,v])=>`<span style="white-space:nowrap;margin-right:10px"><span class="dot" style="background:${col(k)}"></span>${esc(nm(k))} ${v.toFixed(2)}%</span>`).join('')}</div>
+    <div class="row small" style="margin-top:10px;gap:8px">${p.totalTHC!=null?`<span class="badge">THC ${esc(p.totalTHC)}%</span>`:''}<span class="badge">Terpenes ${esc(p.totalTerpenes??'?')}%</span>${p.verified?'<span class="badge ok">Verified COA</span>':'<span class="badge warn">Unverified</span>'}<span class="badge">${a.n} report${a.n===1?'':'s'}</span>${cr}</div>
+  </a>`;
+}
+
+function viewProduct(id){
+  const p = products[id];
+  if (!p) { V.innerHTML = `<div class="empty">${ready ? 'That product isn’t in the library yet. <a href="#add">Add its COA</a> or <a href="#library">browse the library</a>.' : 'Loading…'}</div>`; return }
+  const adv = advertisedFor(p), advT = adv ? adv.terps : null, c = continuity(p, advT), near = nearest(p), a = agg(p.id);
+  const siblings = Object.values(products).filter(o => o.id !== p.id && String(o.strain).toLowerCase() === String(p.strain).toLowerCase());
+  const mine = uid && reports[uid] && reports[uid].entries && reports[uid].entries[p.id];
+  const r0 = ranked(p);
+  const aromas = r0.slice(0,4).map(([k]) => INFO[k] ? `<li><span class="dot" style="background:${col(k)}"></span><b>${esc(nm(k))}</b>: ${esc(INFO[k][1])} <span class="muted">(also in ${esc(INFO[k][2])})</span></li>` : '').join('');
+  V.innerHTML = `
+  <p class="small"><a href="#library">← Library</a></p>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:6px">
+    <div><h2 style="font-size:clamp(28px,4.5vw,42px)">${esc(p.productName||p.strain)}</h2>
+    <p class="muted" style="margin:6px 0 0">${esc(p.brand||'Unknown brand')} · ${esc(p.matrix||'')} ${p.sampleType?'· '+esc(p.sampleType):''}</p></div>
+    <div class="row">${p.verified?'<span class="badge ok">Verified COA</span>':'<span class="badge warn">Unverified submission</span>'}<a class="btn" href="#report-${encodeURIComponent(p.id)}">${mine?'Update my report':'Report how it worked'}</a></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b>${p.totalTHC!=null?esc(p.totalTHC)+'%':'—'}</b><span>Total THC</span></div>
+    <div class="kpi"><b>${p.totalCBD!=null?esc(p.totalCBD)+'%':'ND'}</b><span>Total CBD</span></div>
+    <div class="kpi"><b>${esc(p.totalTerpenes??'—')}%</b><span>Total terpenes</span></div>
+    <div class="kpi"><b>${r0.length}</b><span>Terpenes quantified</span></div>
+  </div>
+  <div class="grid2">
+    <section class="panel">
+      <h3>Terpene fingerprint</h3>
+      <p class="small muted" style="margin:4px 0 14px">Weight % from the lab’s terpene panel${advT?'. Gold outlines mark the advertised dominant terpenes.':'.'}</p>
+      ${fingerprint(p, advT)}
+      <h3 style="margin-top:22px">What you’d expect to smell</h3>
+      <ul class="small" style="padding-left:0;list-style:none;display:grid;gap:4px">${aromas}</ul>
+    </section>
+    <div style="display:grid;gap:24px;align-content:start">
+      <section class="panel">
+        <h3>Strain continuity</h3>
+        ${c ? `<div class="row" style="margin-top:12px;flex-wrap:nowrap">${sealSvg(c.score, c.label)}<div><div style="font-weight:600;font-size:18px">${c.label}</div><p class="small muted" style="margin:4px 0">${esc(adv.src)}: ${advT.map(nm).map(esc).join(', ')}</p>
+          <ul class="small" style="margin:6px 0 0;padding-left:18px">${c.rows.map(r=>`<li>${esc(nm(r.t))}: ${r.pos<0?'<span style="color:var(--bad)">not detected</span>':`ranked #${r.pos+1} on the COA`}</li>`).join('')}</ul></div></div>`
+          : `<p class="small" style="margin:8px 0">No advertised terpene profile is on file for “${esc(p.strain)}”, so there’s nothing to check it against yet.</p>`}
+        <details style="margin-top:12px" ${c?'':'open'}><summary class="small" style="cursor:pointer;font-weight:600">${c?'Change':'Add'} the advertised profile</summary>
+          <p class="small muted">Pick the dominant terpenes the brand, menu or package claims, most dominant first.</p>
+          ${[0,1,2].map(i=>`<select id="adv${i}" style="margin:4px 0"><option value="">#${i+1} terpene…</option>${TERPS.map(t=>`<option value="${t[0]}" ${(p.advertised?.terpenes||[])[i]===t[0]?'selected':''}>${esc(t[1])}</option>`).join('')}</select>`).join('')}
+          <input id="advsrc" placeholder="Source (e.g. brand website, dispensary menu)" value="${esc(p.advertised?.source||'')}" style="margin:4px 0 8px">
+          <button class="btn" id="saveAdv">Save advertised profile</button></details>
+        <h3 style="margin-top:20px;font-size:16px">Closest known strain profiles</h3>
+        <div class="bars" style="margin-top:8px">${near.map(n=>`<div class="bar"><span class="t">${esc(n.n)}</span><span class="track"><span class="fill" style="display:block;width:${n.score}%;background:var(--goldfill)"></span></span><span class="v">${n.score}</span></div>`).join('')}</div>
+        <p class="small muted" style="margin:8px 0 0">Compared with an illustrative reference library. Many popular strains share the same top three terpenes, so a close match is a hint, not proof of genetics.</p>
+        ${siblings.length ? `<h3 style="margin-top:20px;font-size:16px">Batch consistency</h3><ul class="small" style="padding-left:18px">${siblings.map(o=>`<li><a href="#p-${encodeURIComponent(o.id)}">${esc(o.productName)} · ${esc(o.brand||'')}</a>: ${Math.round(100*cosine(p.terpenes,o.terpenes))}% similar profile</li>`).join('')}</ul>` : `<p class="small muted" style="margin-top:14px">Batch consistency appears once a second COA for ${esc(p.strain)} is added.</p>`}
+      </section>
+    </div>
+  </div>
+  <section class="panel" style="margin-top:24px">
+    <div class="row" style="justify-content:space-between"><h3>What people reported</h3><span class="small muted">${a.n} report${a.n===1?'':'s'} · self-reported experiences, not medical advice</span></div>
+    ${a.n ? `<div class="grid2" style="margin-top:12px"><div><div class="small muted" style="margin-bottom:6px">Average relief, 1 (none or worse) to 5 (strong)</div><div class="bars">${CONCERNS.filter(([k])=>a.c[k]).map(([k,l])=>`<div class="bar"><span class="t">${l}</span><span class="track"><span class="fill" style="display:block;width:${avg(a.c[k])*20}%;background:var(--leaf2)"></span></span><span class="v">${avg(a.c[k]).toFixed(1)} · ${a.c[k].length}</span></div>`).join('') || '<p class="small muted">No wellness concerns reported yet.</p>'}</div></div>
+    <div><div class="small muted" style="margin-bottom:6px">Ratings, 1 to 5</div><div class="bars">${RATINGS.filter(([k])=>a.r[k]).map(([k,l])=>`<div class="bar"><span class="t">${l}</span><span class="track"><span class="fill" style="display:block;width:${avg(a.r[k])*20}%;background:var(--goldfill)"></span></span><span class="v">${avg(a.r[k]).toFixed(1)}</span></div>`).join('')}</div>
+    ${Object.keys(a.eff).length?`<div class="chips" style="margin-top:12px">${Object.entries(a.eff).sort((x,y)=>y[1]-x[1]).map(([f,n])=>`<span class="badge">${esc(f)} · ${n}</span>`).join('')}</div>`:''}</div></div>`
+    : `<p class="muted">No reports yet. <a href="#report-${encodeURIComponent(p.id)}">Be the first to report how it worked for you.</a></p>`}
+  </section>
+  <section style="margin-top:24px"><h3>Lab record</h3>
+    <dl class="facts" style="margin-top:10px">
+      <dt>Testing lab</dt><dd>${esc(p.lab||'—')} ${p.labPermit?'('+esc(p.labPermit)+')':''}</dd>
+      <dt>Licensee</dt><dd>${esc(p.brand||'—')} ${p.licensee?'('+esc(p.licensee)+')':''}</dd>
+      <dt>Lab sample ID</dt><dd>${esc(p.sampleId||'—')}</dd>
+      <dt>METRC package</dt><dd>${esc(p.metrc||'—')}</dd>
+      <dt>Lot</dt><dd>${esc(p.lot||'—')}</dd>
+      <dt>Report date</dt><dd>${esc(p.reportDate||'—')}</dd>
+      ${/^https:\/\//.test(p.coaUrl||'')?`<dt>Source COA</dt><dd><a href="${esc(p.coaUrl)}" rel="noopener">View the lab certificate</a></dd>`:''}
+    </dl>
+    ${canEdit ? `<div class="row" style="margin-top:14px"><button class="btn ghost" id="verify">${p.verified?'Mark as unverified':'Mark COA as verified'}</button><button class="btn ghost" id="del" style="color:var(--bad);border-color:var(--bad)">Remove product</button></div>` : ''}
+  </section>`;
+  $('#saveAdv').onclick = async () => {
+    const t = [0,1,2].map(i => $('#adv'+i).value).filter(Boolean);
+    try { await db.doc('products/'+p.id).update({advertised:{terpenes:[...new Set(t)], source:$('#advsrc').value.trim()}}); toast('Advertised profile saved') } catch(e) { toast('Couldn’t save: '+(e.message||e.code)) }
+  };
+  const vb = $('#verify'); if (vb) vb.onclick = async () => { try { await db.doc('products/'+p.id).update({verified:!p.verified}) } catch(e) { toast('Couldn’t update') } };
+  const dl = $('#del'); if (dl) { let armed = false; dl.onclick = async () => { if (!armed) { armed = true; dl.textContent = 'Tap again to remove'; return } try { await db.doc('products/'+p.id).delete(); location.hash = '#library' } catch(e) { toast('Couldn’t remove') } } }
+}
+
+function viewReport(id){
+  const p = products[id];
+  if (!p) return viewProduct(id);
+  if (!uid) { V.innerHTML = `<div class="empty">Sign in to claude.ai to save reports. Reports are tied to an anonymous ID, never your name.</div>`; return }
+  const prev = (reports[uid]?.entries||{})[id] || {};
+  const st = {concerns:{...(prev.concerns||{})}, ratings:{...(prev.ratings||{})}, effects:[...(prev.effects||[])], note:prev.note||''};
+  const scale = (grp,k,v) => `<div class="scale" data-g="${grp}" data-k="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="${v===n?'on':''}" data-n="${n}" aria-label="${n}">${n}</button>`).join('')}</div>`;
+  V.innerHTML = `
+  <p class="small"><a href="#p-${encodeURIComponent(id)}">← ${esc(p.productName)}</a></p>
+  <h2 style="font-size:clamp(26px,4vw,36px)">How did ${esc(p.productName)} work for you?</h2>
+  <p class="muted" style="max-width:62ch">Everything is optional. For now your report is saved only on this device, under an anonymous ID. It describes your experience; it isn’t medical advice.</p>
+  <form id="rf" class="grid2" style="margin-top:16px">
+    <section class="panel"><h3>Wellness concerns</h3><p class="small muted" style="margin:4px 0 8px">Tap the ones you used it for, then rate relief: 1 = none or worse, 5 = strong relief.</p>
+      ${CONCERNS.map(([k,l])=>`<div class="q"><label class="row" style="gap:10px"><input type="checkbox" data-cc="${k}" style="width:22px;height:22px" ${st.concerns[k]?'checked':''}> ${l}</label><div data-wrap="${k}" ${st.concerns[k]?'':'hidden'} style="margin-top:8px">${scale('concerns',k,st.concerns[k])}</div></div>`).join('')}
+    </section>
+    <section class="panel"><h3>Ratings</h3>
+      ${RATINGS.map(([k,l,lo,hi])=>`<div class="q"><div style="font-weight:500">${l}</div><div class="small muted" style="margin-bottom:6px">1 ${lo} · 5 ${hi}</div>${scale('ratings',k,st.ratings[k])}</div>`).join('')}
+      <div class="q"><div style="font-weight:500;margin-bottom:8px">How did it make you feel?</div><div class="chips">${EFFECTS.map(f=>`<button type="button" class="chip ${st.effects.includes(f)?'on':''}" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div></div>
+      <div class="q"><label for="note">Anything that stood out? Side effects or surprises?</label><textarea id="note" rows="3" maxlength="600" style="margin-top:6px">${esc(st.note)}</textarea></div>
+    </section>
+    <div class="sticky" style="grid-column:1/-1"><div class="row"><button class="btn" type="submit">Save my report</button><span class="small muted">${prev.at?'Saving replaces your earlier report for this product.':''}</span></div></div>
+  </form>`;
+  V.querySelectorAll('[data-cc]').forEach(cb => cb.onchange = () => { const k = cb.dataset.cc; V.querySelector(`[data-wrap="${k}"]`).hidden = !cb.checked; if (!cb.checked) delete st.concerns[k] });
+  V.querySelectorAll('.scale button').forEach(b => b.onclick = () => { const w = b.parentElement; st[w.dataset.g][w.dataset.k] = +b.dataset.n; w.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)) });
+  V.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const f = b.dataset.f, i = st.effects.indexOf(f); i<0 ? st.effects.push(f) : st.effects.splice(i,1); b.classList.toggle('on') });
+  $('#rf').onsubmit = async e => {
+    e.preventDefault(); st.note = $('#note').value.trim();
+    Object.keys(st.concerns).forEach(k => { if (!V.querySelector(`[data-cc="${k}"]`).checked) delete st.concerns[k] });
+    const entries = {...(reports[uid]?.entries||{})};
+    entries[id] = {...st, scanned: scannedIds.has(id), at: new Date().toISOString()};
+    try { await db.doc('reports/'+uid).set({entries}); toast('Report saved. Thank you!'); location.hash = '#p-'+encodeURIComponent(id) }
+    catch(err) { toast('Couldn’t save: '+(err.message||err.code)) }
+  };
+}
+
+const scannedIds = new Set();
+function findProduct(text){
+  const t = String(text||'').toUpperCase();
+  return Object.values(products).find(p => [p.metrc,p.sampleId].filter(Boolean).some(x => t.includes(String(x).toUpperCase())));
+}
+function viewScan(){
+  V.innerHTML = `
+  <h2>Scan a product</h2>
+  <p class="muted" style="max-width:62ch">Take a photo of the QR code or METRC label on the package, or type the package ID. The app matches it to the product’s lab certificate.</p>
+  <div class="grid2" style="margin-top:16px">
+    <section class="panel"><h3>Photo of the QR code</h3>
+      <label class="drop" style="display:block;margin-top:12px;cursor:pointer"><input type="file" id="qr" accept="image/*" capture="environment" hidden><b>Take or choose a photo</b><div class="small muted">On a phone this opens the camera.</div></label>
+      <canvas id="cv" hidden></canvas><p id="qrout" class="small" style="margin-top:10px"></p></section>
+    <section class="panel"><h3>Type a package ID</h3>
+      <form id="idf" style="margin-top:12px"><label for="pid">METRC package ID or lab sample ID</label><input id="pid" placeholder="1A41203000016AE000000053" style="margin:6px 0 10px"><button class="btn">Look it up</button></form>
+      <p id="idout" class="small"></p>
+      <p class="small muted">Try <code>S26-02323</code> to open the Blackberry Moonrock COA.</p></section>
+  </div>`;
+  const go = (txt, out) => { const p = findProduct(txt); if (p) { scannedIds.add(p.id); location.hash = '#p-'+encodeURIComponent(p.id) } else out.textContent = `No product matched “${txt}”. If you have its COA, add it under “Add a COA”.` };
+  $('#idf').onsubmit = e => { e.preventDefault(); go($('#pid').value.trim(), $('#idout')) };
+  $('#qr').onchange = async e => {
+    const f = e.target.files[0], out = $('#qrout'); if (!f) return; out.textContent = 'Reading the code…';
+    try {
+      const img = await createImageBitmap(f), s = Math.min(1, 1600/Math.max(img.width,img.height));
+      const cv = $('#cv'), cx = cv.getContext('2d', {willReadFrequently:true}); cv.width = img.width*s; cv.height = img.height*s; cx.drawImage(img,0,0,cv.width,cv.height);
+      const r = window.jsQR ? jsQR(cx.getImageData(0,0,cv.width,cv.height).data, cv.width, cv.height) : null;
+      if (!r) { out.textContent = 'No QR code found in that photo. Try closer, with the code flat and in focus.'; return }
+      out.textContent = 'Code: '+r.data; go(r.data, out);
+    } catch(err) { out.textContent = 'Couldn’t read that image.' }
+  };
+}
+
+let parsed = null;
+function viewAdd(){
+  V.innerHTML = `
+  <h2>Add a certificate of analysis</h2>
+  <p class="muted" style="max-width:66ch">Drop a lab COA PDF. The terpene panel, cannabinoids and package IDs are read in your browser; check them, then add the product. Products you add are saved on this device until the shared database is connected.</p>
+  <label class="drop" id="drop" style="display:block;margin-top:16px;cursor:pointer"><input type="file" id="pdf" accept="application/pdf" hidden><b>Choose a COA PDF</b> <span class="muted">or drop it here</span><div class="small muted">Tested on MCR Labs New York reports. Other labs’ layouts may need fixes below.</div></label>
+  <p id="pstat" class="small" style="margin-top:10px"></p><div id="review"></div>`;
+  const drop = $('#drop');
+  ['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot') }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('hot')));
+  drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) readPdf(e.dataTransfer.files[0]) });
+  $('#pdf').onchange = e => e.target.files[0] && readPdf(e.target.files[0]);
+  if (parsed) review();
+}
+async function readPdf(f){
+  const st = $('#pstat'); st.textContent = 'Reading '+f.name+'…';
+  try {
+    if (!window.pdfjsLib) throw new Error('PDF reader didn’t load');
+    const doc = await pdfjsLib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise;
+    let L = []; for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i); L = L.concat(linesFromItems((await pg.getTextContent()).items)) }
+    parsed = parseCOA(L); parsed.file = f.name;
+    const n = Object.values(parsed.terpenes).filter(v=>v>0).length;
+    st.textContent = `Read ${doc.numPages} pages: ${n} terpenes quantified${parsed.warnings.length?'. '+parsed.warnings.join('; '):''}.`;
+    review();
+  } catch(e) { st.textContent = 'Couldn’t read that PDF: '+(e.message||e) }
+}
+function review(){
+  const p = parsed, F = [['productName','Product name'],['strain','Strain (advertised name)'],['brand','Brand / licensee'],['matrix','Product type'],['sampleId','Lab sample ID'],['metrc','METRC package ID'],['lot','Lot'],['lab','Lab'],['reportDate','Report date'],['totalTHC','Total THC %'],['totalCBD','Total CBD %'],['totalTerpenes','Total terpenes %']];
+  if (!p.brand) p.brand = p.client || '';
+  const exists = p.sampleId && products[p.sampleId];
+  $('#review').innerHTML = `<div class="grid2" style="margin-top:16px">
+    <section class="panel"><h3>Check the details</h3><div style="display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr))">${F.map(([k,l])=>`<div><label for="f_${k}">${l}</label><input id="f_${k}" value="${esc(p[k]??'')}" style="margin-top:4px"></div>`).join('')}</div></section>
+    <section class="panel"><h3>Terpene panel (weight %)</h3><div class="scroll" style="margin-top:8px"><table><thead><tr><th>Terpene</th><th style="text-align:right">%</th></tr></thead><tbody>${TERPS.filter(t=>p.terpenes[t[0]]!==undefined).map(t=>`<tr><td><span class="dot" style="background:${col(t[0])}"></span>${esc(t[1])}</td><td class="n"><input data-tp="${t[0]}" value="${p.terpenes[t[0]]||0}" inputmode="decimal" style="width:6.5em;padding:4px 8px;text-align:right"></td></tr>`).join('')}</tbody></table></div></section>
+  </div>
+  <div class="sticky"><div class="row"><button class="btn" id="saveP">${exists?'Replace existing product':'Add to library'}</button><span class="small muted">${exists?'A product with this lab sample ID is already in the library.':''}</span></div></div>`;
+  $('#saveP').onclick = async () => {
+    const rec = {terpenes:{}};
+    F.forEach(([k]) => { const v = $('#f_'+k).value.trim(); rec[k] = ['totalTHC','totalCBD','totalTerpenes'].includes(k) ? (v===''?null:+v) : v });
+    V.querySelectorAll('[data-tp]').forEach(i => rec.terpenes[i.dataset.tp] = +i.value || 0);
+    Object.assign(rec, {labPermit:p.labPermit||'', licensee:p.licensee||'', sampleType:p.sampleType||'', verified:false, addedAt:new Date().toISOString(), source:p.file||''});
+    const id = (rec.sampleId || rec.metrc || ('p'+Date.now())).replace(/[^A-Za-z0-9-]/g,'-');
+    rec.id = id;
+    if (!db) { toast('The library isn’t connected here'); return }
+    try { await db.doc('products/'+id).set(rec); parsed = null; toast('Added to the library'); location.hash = '#p-'+encodeURIComponent(id) } catch(e) { toast('Couldn’t save: '+(e.message||e.code)) }
+  };
+}
+
+function viewMe(){
+  const mine = uid && reports[uid] ? Object.entries(reports[uid].entries||{}).filter(([pid]) => products[pid]) : [];
+  if (!mine.length) { V.innerHTML = `<h2>My terpenes</h2><div class="empty" style="margin-top:16px">${uid?'Report how a product worked for you and this page will show which terpenes show up in the products that helped you most.<br><br><a class="btn" href="#scan">Scan a product</a> <a class="btn ghost" href="#library">Browse the library</a>':'Sign in to claude.ai to keep your own reports.'}</div>`; return }
+  // per concern: relief-weighted terpene share across my products
+  const rows = CONCERNS.map(([k,l]) => {
+    const w = {}; let n = 0;
+    mine.forEach(([pid,e]) => { const v = (e.concerns||{})[k]; if (!v) return; n++; const p = products[pid], tot = ranked(p).reduce((a,x)=>a+x[1],0)||1; ranked(p).forEach(([t,x]) => w[t] = (w[t]||0) + (v-3)*(x/tot)) });
+    return {k,l,n,top:Object.entries(w).sort((a,b)=>b[1]-a[1])};
+  }).filter(r => r.n);
+  const overall = {}; mine.forEach(([pid,e]) => { const vs = Object.values(e.concerns||{}); const o = (e.ratings||{}).overall; const s = vs.length ? avg(vs) : o; if (!s) return; const p = products[pid], tot = ranked(p).reduce((a,x)=>a+x[1],0)||1; ranked(p).forEach(([t,x]) => overall[t] = (overall[t]||0) + (s-3)*(x/tot)) });
+  const ov = Object.entries(overall).sort((a,b)=>b[1]-a[1]), mx = Math.max(...ov.map(x=>Math.abs(x[1])), .001);
+  V.innerHTML = `
+  <h2>My terpenes</h2>
+  <p class="muted" style="max-width:66ch">Based on your ${mine.length} report${mine.length===1?'':'s'}. Terpenes rise when they made up a bigger share of products you rated as helping, and fall for products that didn’t. ${mine.length<3?'With fewer than three reports this mostly mirrors one product; it gets sharper as you add more.':''}</p>
+  <div class="grid2" style="margin-top:16px">
+    <section class="panel"><h3>Terpenes you seem to respond to</h3><div class="bars" style="margin-top:12px">${ov.slice(0,8).map(([t,v])=>`<div class="bar"><span class="t"><span class="dot" style="background:${col(t)}"></span>${esc(nm(t))}</span><span class="track"><span class="fill" style="display:block;width:${(100*Math.abs(v)/mx).toFixed(1)}%;background:${v>=0?col(t):'var(--bad)'}"></span></span><span class="v">${v>=0?'+':'−'}${Math.abs(v).toFixed(2)}</span></div>`).join('')}</div></section>
+    <section class="panel"><h3>By concern</h3>${rows.length?rows.map(r=>`<div class="q"><b>${r.l}</b> <span class="small muted">· ${r.n} report${r.n===1?'':'s'}</span><div class="small" style="margin-top:4px">${r.top.slice(0,3).map(([t,v])=>`<span style="white-space:nowrap;margin-right:10px"><span class="dot" style="background:${col(t)}"></span>${esc(nm(t))} ${v>=0?'↑':'↓'}</span>`).join('')}</div></div>`).join(''):'<p class="small muted">You haven’t rated relief for any wellness concern yet.</p>'}</section>
+  </div>
+  <h3 style="margin-top:24px">Your reports</h3>
+  <div class="cards" style="margin-top:12px">${mine.map(([pid,e])=>`<a class="card" href="#p-${encodeURIComponent(pid)}"><b>${esc(products[pid].productName)}</b>${strip(products[pid])}<div class="small muted">${Object.entries(e.concerns||{}).map(([k,v])=>`${CONCERNS.find(c=>c[0]===k)?.[1]} ${v}/5`).join(' · ')||'Ratings only'}${e.scanned?' · scanned':''}</div></a>`).join('')}</div>
+  <p class="note" style="margin-top:20px">These patterns are your own self-reported experiences. They aren’t medical advice; talk with a clinician about any health condition.</p>`;
+}
+
+function viewAbout(){
+  V.innerHTML = `<div class="grid2"><section><h2>How it works</h2>
+  <ol style="padding-left:20px;display:grid;gap:10px;margin-top:14px">
+  <li><b>Every product carries its lab COA.</b> New York requires each adult-use lot to be tested by a licensed lab. We read the terpene panel, cannabinoids and package IDs straight from the certificate.</li>
+  <li><b>Continuity check.</b> The advertised dominant terpenes (from the brand, menu or a reference profile) are compared with the COA ranking. Full credit if a terpene holds the same rank, partial credit if it is elsewhere in the top three or five, weighted 3:2:1 by advertised rank.</li>
+  <li><b>Batch consistency.</b> When several COAs share a strain name, their profiles are compared with cosine similarity, so drifting genetics show up.</li>
+  <li><b>Scan and report.</b> Scan the package, then rate relief for stress, anxiety, insomnia, appetite, pain, nausea, mood or glaucoma-related pressure, plus the six Gold Leaf ratings.</li>
+  <li><b>Learn your terpenes.</b> Your reports are weighted by each product’s terpene share to show which terpenes are common in what works for you.</li></ol></section>
+  <section class="panel" style="align-self:start"><h3>The Gold Leaf Standard</h3><ul class="small" style="padding-left:18px;display:grid;gap:6px">
+  <li>Verified and unverified COAs are labelled.</li><li>No pay-to-boost: sorting is by data only.</li><li>Reports are tied to an anonymous ID and shown only as averages.</li><li>Wellness data is self-reported experience, not medical advice or a clinical finding.</li></ul>
+  <p class="small muted">Prototype. The reference strain library is illustrative and should be replaced with aggregated NY COA data.</p></section></div>`;
+}
+
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1)) || 'library';
+  const top = h.startsWith('p-') || h.startsWith('report-') ? 'library' : h;
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === top));
+  if (h.startsWith('p-')) viewProduct(h.slice(2));
+  else if (h.startsWith('report-')) viewReport(h.slice(7));
+  else ({scan:viewScan, me:viewMe, add:viewAdd, about:viewAbout}[h] || viewLibrary)();
+}
+let rt = 0; const rerender = () => { if (/^#(report-|add|scan)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
+addEventListener('hashchange', () => { route(); scrollTo(0,0) });
+route();
+
+(async () => {
+  const c = window.claude;
+  const to = setTimeout(() => { if (!ready) { ready = true; dbErr = 'The product library couldn’t be loaded.'; route() } }, 10000);
+  try {
+    [db, user] = await Promise.all([c?.use?.('db') ?? null, c?.use?.('user') ?? null]);
+    if (user) { uid = await user.id(); canEdit = await user.canEdit() }
+    if (!db) { clearTimeout(to); ready = true; dbErr = 'The library isn’t available in this view. Open the page in claude.ai while signed in.'; route(); return }
+    db.collection('products').onSnapshot(s => { clearTimeout(to); products = {}; s.docs.forEach(d => products[d.id] = {id:d.id, ...d.data()}); ready = true; rerender() }, e => { clearTimeout(to); ready = true; dbErr = 'Couldn’t load products ('+e.code+').'; route() });
+    db.collection('reports').onSnapshot(s => { reports = {}; s.docs.forEach(d => reports[d.id] = d.data()); rerender() }, () => {});
+  } catch(e) { clearTimeout(to); ready = true; dbErr = 'The library couldn’t be reached.'; route() }
+})();
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "gold-leaf-standard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "crawl": "node crawler/crawl.mjs",
+    "test": "node --test crawler/test/*.test.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "3.11.174",
+    "playwright": "1.49.1"
+  }
+}
