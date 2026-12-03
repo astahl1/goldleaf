@@ -8,6 +8,18 @@ on:
       only_source:
         description: "Crawl only this brand (name from crawler/sources.json)"
         required: false
+      max_per_source:
+        description: "Max COAs per brand page"
+        required: false
+        default: "200"
+      debug_pages:
+        description: "Print the text of this many unreadable COAs to the log"
+        required: false
+        default: "0"
+      skip_directory:
+        description: "Skip the licensee directory refresh"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["site/**", "crawler/**", ".github/workflows/**"]
@@ -25,7 +37,7 @@ jobs:
   crawl:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,9 +47,14 @@ jobs:
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - name: Refresh licensee directory and find COA pages
+        if: github.event.inputs.skip_directory != 'true'
+        run: npm run directory
       - name: Crawl brand COA pages
         env:
           ONLY_SOURCE: ${{ github.event.inputs.only_source }}
+          MAX_PER_SOURCE: ${{ github.event.inputs.max_per_source || '200' }}
+          DEBUG_PAGES: ${{ github.event.inputs.debug_pages || '0' }}
           DUMP_TEXT: "1"
         run: npm run crawl
       - name: Upload page text for parser debugging
@@ -50,9 +67,10 @@ jobs:
         run: |
           git config user.name "gold-leaf-crawler"
           git config user.email "actions@users.noreply.github.com"
-          git add site/data/products.json crawler/cache.json
-          git diff --cached --quiet || git commit -m "Update COA library $(date -u +%F)"
-          git push
+          git add site/data/products.json site/data/companies.json crawler/cache.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update COA library $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
 
   deploy:
     needs: [crawl]

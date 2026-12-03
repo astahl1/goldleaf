@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "crawl": "node crawler/crawl.mjs",
-    "test": "node --test crawler/test/*.test.mjs"
+    "test": "node --test crawler/test/*.test.mjs",
+    "directory": "node crawler/directory.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "3.11.174",

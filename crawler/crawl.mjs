@@ -18,6 +18,7 @@ const UA = 'GoldLeafStandardBot/0.1 (+https://github.com/astahl1/goldleaf; colle
 const DELAY_MS = +(process.env.CRAWL_DELAY_MS || 4000);
 const MAX_PER_SOURCE = +(process.env.MAX_PER_SOURCE || 200);
 const ONLY = process.env.ONLY_SOURCE || '';
+let debugLeft = +(process.env.DEBUG_PAGES || 0);
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
@@ -140,7 +141,13 @@ function toProduct(src, item, coa) {
 }
 
 async function main() {
-  const sources = (await readJson(process.env.SOURCES || path.join(ROOT, 'crawler/sources.json'), [])).filter(s => !ONLY || s.brand === ONLY);
+  const manual = await readJson(process.env.SOURCES || path.join(ROOT, 'crawler/sources.json'), []);
+  // COA pages found on licensees' websites by directory.mjs
+  const found = process.env.SOURCES ? [] : (await readJson(path.join(ROOT, 'site/data/companies.json'), []))
+    .filter(c => c.coaPage && !manual.some(m => m.url === c.coaPage))
+    .map(c => ({ brand: c.name, license: c.license, url: c.coaPage, auto: true }));
+  const seenUrl = new Set();
+  const sources = [...manual, ...found].filter(s => !seenUrl.has(s.url) && seenUrl.add(s.url)).filter(s => !ONLY || s.brand === ONLY);
   const cache = await readJson(CACHE, {});
   const existing = await readJson(OUT, []);
   const byUrl = new Map(existing.filter(p => p.coaUrl).map(p => [p.coaUrl, p]));
@@ -162,6 +169,7 @@ async function main() {
         const prod = toProduct(src, item, coa);
         byUrl.set(item.url, prod); cache[item.url] = { at: prod.crawledAt, status: prod.status };
         log.push(`  ${prod.status === 'ok' ? 'ok ' : 'no terpenes'} ${prod.productName}`);
+        if (prod.status !== 'ok' && debugLeft-- > 0) log.push(`  --- page text (${coa.kind}, ${coa.final || item.url}) ---\n` + coa.lines.slice(0, 120).map(l => '  | ' + l.slice(0, 160)).join('\n'));
         if (process.env.DUMP_TEXT) await fs.writeFile(path.join(ROOT, 'crawler', `dump-${sha(item.url)}.txt`), coa.lines.join('\n'));
       } catch (e) { log.push(`  fail ${item.url}: ${e.message.split('\n')[0]}`) }
     }

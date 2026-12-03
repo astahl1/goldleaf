@@ -106,6 +106,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <nav id="nav">
       <a href="#library" data-r="library">Library</a>
       <a href="#scan" data-r="scan">Scan a product</a>
+      <a href="#directory" data-r="directory">NY companies</a>
       <a href="#me" data-r="me">My terpenes</a>
       <a href="#add" data-r="add">Add a COA</a>
       <a href="#about" data-r="about">How it works</a>
@@ -599,15 +600,58 @@ function viewAbout(){
   <p class="small muted">Prototype. The reference strain library is illustrative and should be replaced with aggregated NY COA data.</p></section></div>`;
 }
 
+
+let companies = null, dirQ = '', dirR = '', dirT = '', dirCoa = false;
+const typeShort = t => String(t||'').replace(/^Adult-Use\s*/i,'').replace(/\s*License$/i,'') || 'Licensee';
+function viewDirectory(){
+  if (!companies) {
+    V.innerHTML = '<p class="muted">Loading the licensee directory…</p>';
+    fetch('data/companies.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => []).then(d => { companies = d; if (/^#directory/.test(location.hash)) viewDirectory() });
+    return;
+  }
+  const regions = [...new Set(companies.map(c => c.region).filter(Boolean))].sort();
+  const types = [...new Set(companies.map(c => typeShort(c.type)))].sort();
+  const q = dirQ.toLowerCase();
+  const list = companies.filter(c => (!dirR || c.region === dirR) && (!dirT || typeShort(c.type) === dirT) && (!dirCoa || c.coaPage) &&
+    (!q || [c.name,c.entity,c.city,c.county,c.zip,c.license].join(' ').toLowerCase().includes(q)));
+  const nCoa = new Set(companies.filter(c => c.coaPage).map(c => c.coaPage)).size;
+  const prodCount = c => Object.values(products).filter(p => (p.licensee && p.licensee === c.license) || (p.brand && p.brand.toLowerCase() === c.name.toLowerCase())).length;
+  const groups = {}; list.slice(0, 600).forEach(c => (groups[c.region || 'Region not listed'] ||= []).push(c));
+  V.innerHTML = `
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px">
+    <div><h2>New York licensed cannabis companies</h2><p class="muted small" style="margin:4px 0 0">${companies.length.toLocaleString()} active licenses from the Office of Cannabis Management · ${nCoa} public COA pages found</p></div>
+  </div>
+  ${companies.length ? '' : '<div class="empty">The directory hasn’t been built yet. It fills in after the next nightly update.</div>'}
+  <input id="dq" type="search" placeholder="Search company, city, county or ZIP" value="${esc(dirQ)}">
+  <div class="row" style="margin:12px 0;gap:10px">
+    <select id="dr" style="width:auto"><option value="">All regions</option>${regions.map(r=>`<option ${r===dirR?'selected':''}>${esc(r)}</option>`).join('')}</select>
+    <select id="dt" style="width:auto"><option value="">All license types</option>${types.map(t=>`<option ${t===dirT?'selected':''}>${esc(t)}</option>`).join('')}</select>
+    <label class="row" style="gap:8px"><input type="checkbox" id="dc" ${dirCoa?'checked':''} style="width:20px;height:20px"> Has a COA page</label>
+  </div>
+  <p class="small muted">${list.length.toLocaleString()} match${list.length===1?'':'es'}${list.length>600?' · showing the first 600, narrow the search to see more':''}</p>
+  ${Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([r,cs]) => `<h3 style="margin:22px 0 10px">${esc(r)} <span class="muted small">${cs.length}</span></h3>
+    <div class="cards">${cs.map(c => { const n = prodCount(c); const web = /^https:\/\//.test(c.website||'') ? c.website : ''; const coa = /^https:\/\//.test(c.coaPage||'') ? c.coaPage : '';
+      return `<div class="card"><b>${esc(c.name)}</b><div class="small muted">${esc(typeShort(c.type))} · ${esc([c.city, c.county && c.county + ' County'].filter(Boolean).join(', '))}</div>
+      <div class="row small" style="margin-top:10px;gap:8px">${coa?`<a class="badge gold" href="${esc(coa)}" rel="noopener">COA page</a>`:''}${web?`<a class="badge" href="${esc(web)}" rel="noopener">Website</a>`:'<span class="badge">No website listed</span>'}${n?`<a class="badge ok" href="#library" data-brand="${esc(c.name)}">${n} product${n===1?'':'s'} in library</a>`:''}</div>
+      <div class="small muted" style="margin-top:6px">License ${esc(c.license)}</div></div>` }).join('')}</div>`).join('')}
+  <p class="small muted" style="margin-top:24px">Source: NY Office of Cannabis Management, Current OCM Licenses (data.ny.gov). COA pages are found automatically on each company’s website and may be incomplete.</p>`;
+  const rer = () => { const a = document.activeElement?.id, pos = $('#dq')?.selectionStart; viewDirectory(); if (a === 'dq') { const e = $('#dq'); e.focus(); e.setSelectionRange(pos,pos) } };
+  $('#dq').oninput = e => { dirQ = e.target.value; rer() };
+  $('#dr').onchange = e => { dirR = e.target.value; rer() };
+  $('#dt').onchange = e => { dirT = e.target.value; rer() };
+  $('#dc').onchange = e => { dirCoa = e.target.checked; rer() };
+  V.querySelectorAll('[data-brand]').forEach(a => a.onclick = () => { libQ = a.dataset.brand });
+}
+
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)) || 'library';
   const top = h.startsWith('p-') || h.startsWith('report-') ? 'library' : h;
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === top));
   if (h.startsWith('p-')) viewProduct(h.slice(2));
   else if (h.startsWith('report-')) viewReport(h.slice(7));
-  else ({scan:viewScan, me:viewMe, add:viewAdd, about:viewAbout}[h] || viewLibrary)();
+  else ({scan:viewScan, me:viewMe, add:viewAdd, about:viewAbout, directory:viewDirectory}[h] || viewLibrary)();
 }
-let rt = 0; const rerender = () => { if (/^#(report-|add|scan)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
+let rt = 0; const rerender = () => { if (/^#(report-|add|scan|directory)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
 addEventListener('hashchange', () => { route(); scrollTo(0,0) });
 route();
 
