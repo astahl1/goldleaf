@@ -60,6 +60,7 @@ label{font-weight:500;font-size:14px}
 .strip{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 8px;background:var(--line)}
 .strip span{display:block;height:100%}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid var(--line);white-space:nowrap}
+.card .badge{white-space:normal}
 .badge.gold{border-color:var(--gold);color:var(--gold)}
 .badge.ok{border-color:var(--leaf2);color:var(--leaf2)}
 .badge.warn{border-color:var(--bad);color:var(--bad)}
@@ -343,7 +344,7 @@ const EFFECTS = ['Relaxed','Euphoric','Focused','Sleepy','Creative','Hungry','An
 // Published research on individual terpenes, by wellness concern. Evidence levels:
 // human = small human studies; animal = animal studies only; none = no direct terpene evidence.
 // Summaries of research, not medical claims. Weights are for ranking only.
-const EVID = {human:['Human study','ok',1], animal:['Animal studies','gold',.5], none:['No terpene evidence','warn',0]};
+const EVID = {human:['Human study','ok',1], animal:['Animal studies','gold',.5], lab:['Lab studies','gold',.25], none:['No terpene evidence','warn',0]};
 const RESEARCH = [
   {t:'limonene', c:'anxiety', e:'human', s:'In a 2024 human trial, vaporized d-limonene taken with THC reduced THC-induced anxiety and paranoia.', ref:'Spindle et al., Drug and Alcohol Dependence, 2024', url:'https://pmc.ncbi.nlm.nih.gov/articles/pmid/38498958'},
   {t:'limonene', c:'nausea', e:'human', s:'Inhaling lemon essential oil, which is mostly limonene, reduced nausea and vomiting of pregnancy in a small randomized trial.', ref:'Yavari kia et al., Iranian Red Crescent Medical Journal, 2014', url:'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4005434/'},
@@ -360,6 +361,10 @@ const RESEARCH = [
   {t:'humulene', c:'pain', e:'animal', s:'Reduced inflammation in rodent models when given orally.', ref:'Fernandes et al., European Journal of Pharmacology, 2007', url:'https://pubmed.ncbi.nlm.nih.gov/17559833/'},
   {t:'humulene', c:'appetite', e:'none', s:'Often described online as an appetite suppressant, but no studies we found test this.', ref:'No supporting study found', url:''},
   {t:'alpha-pinene', c:'insomnia', e:'animal', s:'Increased deep (non-REM) sleep in mice by acting on GABA-A receptors.', ref:'Yang et al., Molecular Pharmacology, 2016', url:'https://pubmed.ncbi.nlm.nih.gov/27573669/'},
+  {t:'caryophyllene', c:'inflammation', e:'animal', s:'Activates the CB2 receptor, which calms immune and inflammatory signalling; reduced inflammation in mice.', ref:'Gertsch et al., PNAS, 2008', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC2449371'},
+  {t:'humulene', c:'inflammation', e:'animal', s:'Reduced swelling and inflammatory markers in rodents when given orally or as an aerosol.', ref:'Fernandes et al., European Journal of Pharmacology, 2007', url:'https://pubmed.ncbi.nlm.nih.gov/17559833/'},
+  {t:'alpha-pinene', c:'focus', e:'lab', s:'Blocks an enzyme that breaks down acetylcholine, a memory chemical, in lab tests; proposed (not shown) to offset THC’s short-term memory effects.', ref:'Russo, British Journal of Pharmacology, 2011', url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC3165946/'},
+  {t:'limonene', c:'focus', e:'none', s:'Often marketed as “energizing” or “focusing”; we found no studies testing this.', ref:'No supporting study found', url:''},
   {t:'alpha-pinene', c:'anxiety', e:'animal', s:'Daily inhalation had anti-anxiety effects in mice.', ref:'Kasuya et al., 2015', url:'https://pubmed.ncbi.nlm.nih.gov/25340185/'},
 ];
 const CONCERN_NOTES = {
@@ -423,24 +428,27 @@ function viewTerp(k){ V.innerHTML = `<p class="small"><a href="#library">← Lib
 function researchFor(p){
   const r = ranked(p), tot = r.reduce((a,e)=>a+e[1],0) || 1, share = Object.fromEntries(r.map(([k,v]) => [k, v/tot]));
   const out = {};
-  RESEARCH.forEach(x => { const sh = share[x.t] || 0; const w = EVID[x.e][2]; if (!sh || !w) return; const o = out[x.c] ||= {score:0, items:[]}; o.score += sh*w; o.items.push({...x, share:sh}) });
-  return Object.entries(out).map(([c,o]) => ({c, ...o})).filter(o => o.score >= 0.05).sort((a,b) => b.score-a.score);
+  const pct = Object.fromEntries(r);
+  // score = evidence weight x amount (weight %) of each linked terpene, so products with more of them rank higher
+  RESEARCH.forEach(x => { const sh = share[x.t] || 0; const w = EVID[x.e][2]; if (!sh || !w) return; const o = out[x.c] ||= {score:0, items:[]}; o.score += (pct[x.t]||0)*w; o.items.push({...x, share:sh, pct:pct[x.t]||0}) });
+  return Object.entries(out).map(([c,o]) => ({c, ...o})).filter(o => o.score >= 0.03).sort((a,b) => b.score-a.score);
 }
-const cname = k => (CONCERNS.find(c => c[0]===k)||[k,k])[1];
+const CONDITIONS = [...CONCERNS, ['inflammation','Inflammation'], ['focus','Focus & memory']];
+const cname = k => (CONDITIONS.find(c => c[0]===k)||[k,k])[1];
 const evBadge = e => `<span class="badge ${EVID[e][1]}">${EVID[e][0]}</span>`;
 function viewResearch(){
   V.innerHTML = `
   <h2>What research says about terpenes</h2>
-  <p class="muted" style="max-width:70ch;margin:6px 0 10px">A summary of published studies linking individual terpenes to each wellness concern. Most of this research is in animals, uses amounts different from those in cannabis products, and tests terpenes on their own. It points to questions worth asking, not proven effects.</p>
+  <p class="muted" style="max-width:70ch;margin:6px 0 10px">A summary of published studies linking individual terpenes to each wellness concern, plus inflammation and focus. Most of this research is in animals, uses amounts different from those in cannabis products, and tests terpenes on their own. It points to questions worth asking, not proven effects.</p>
   <p class="note" style="max-width:70ch">Not medical advice. Talk with a clinician about any health condition.</p>
   <div class="grid2" style="margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
-  ${CONCERNS.map(([k,l]) => { const rows = RESEARCH.filter(x => x.c === k); const ref = CONCERN_REF[k];
+  ${CONDITIONS.map(([k,l]) => { const rows = RESEARCH.filter(x => x.c === k); const ref = CONCERN_REF[k];
     return `<section class="panel"><h3>${l}</h3>
       ${rows.length ? `<div style="display:grid;gap:12px;margin-top:12px">${rows.map(x => `<div><div class="row" style="gap:8px"><b><a href="#t-${encodeURIComponent(x.t)}" style="color:inherit"><span class="dot" style="background:${col(x.t)}"></span>${esc(nm(x.t))}</a></b>${evBadge(x.e)}</div><div class="small" style="margin-top:4px">${esc(x.s)}</div><div class="small muted">${x.url?`<a href="${esc(x.url)}" rel="noopener">${esc(x.ref)}</a>`:esc(x.ref)}</div></div>`).join('')}</div>` : ''}
       ${CONCERN_NOTES[k] ? `<p class="small" style="margin:12px 0 0">${esc(CONCERN_NOTES[k])}${ref?` <a href="${esc(ref.url)}" rel="noopener">${esc(ref.ref)}</a>`:''}</p>` : ''}
     </section>` }).join('')}
   </div>
-  <p class="small muted" style="margin-top:20px">How products are matched: each product’s terpene shares are weighted by evidence (human studies count fully, animal studies half, and claims without studies not at all). Background: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3165946/" rel="noopener">Russo 2011</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11870048/" rel="noopener">entourage effect review, 2024</a>.</p>`;
+  <p class="small muted" style="margin-top:20px">How products are matched: each product’s terpene shares are weighted by evidence (human studies count fully, animal studies half, lab-only studies a quarter, and claims without studies not at all). Background: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3165946/" rel="noopener">Russo 2011</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11870048/" rel="noopener">entourage effect review, 2024</a>.</p>`;
 }
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -507,7 +515,17 @@ function viewLibrary(){
     return (!q || hay.includes(q)) && (!libT || (ranked(p)[0]||[])[0] === libT);
   });
   const rsc = (p,c) => (researchFor(p).find(o => o.c === c) || {score:0}).score;
-  if (libC) items.sort((a,b) => ((avg(agg(b.id).c[libC])??-1) - (avg(agg(a.id).c[libC])??-1)) || (rsc(b,libC) - rsc(a,libC)));
+  if (libC) {
+    items = items.filter(p => rsc(p,libC) > 0 || agg(p.id).c[libC]);
+    items.sort((a,b) => ((avg(agg(b.id).c[libC])??-1) - (avg(agg(a.id).c[libC])??-1)) || (rsc(b,libC) - rsc(a,libC)));
+  }
+  const condInfo = libC ? (() => { const rs = RESEARCH.filter(x => x.c === libC && EVID[x.e][2] > 0); const note = CONCERN_NOTES[libC];
+    return `<section class="panel" style="margin:16px 0"><div class="row" style="justify-content:space-between"><h3>${esc(cname(libC))}: ${items.length} product${items.length===1?'':'s'}</h3><a class="small" href="#research">See the research</a></div>
+    ${rs.length ? `<p class="small" style="margin:8px 0 6px">Showing products that contain terpenes research links to ${esc(cname(libC).toLowerCase())}, ranked by people’s reported relief first, then by how much of those terpenes they contain (weighted by strength of evidence).</p>
+    <div class="chips">${rs.map(x => `<a class="chip" href="#t-${encodeURIComponent(x.t)}" style="text-decoration:none"><span class="dot" style="background:${col(x.t)}"></span>${esc(nm(x.t))} · ${EVID[x.e][0].toLowerCase()}</a>`).join('')}</div>`
+    : `<p class="small" style="margin:8px 0 0">No terpene has research behind it for this. Products only appear here once people report relief for it.</p>`}
+    ${note ? `<p class="small muted" style="margin:10px 0 0">${esc(note)}</p>` : ''}
+    <p class="small muted" style="margin:6px 0 0">Research is mostly in animals. This is not a recommendation or medical advice.</p></section>` })() : '';
   V.innerHTML = `
   <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:16px">
     <div><h2>Product library</h2><p class="muted small" style="margin:4px 0 0">${list.length} product${list.length===1?'':'s'} with a lab certificate of analysis on file</p></div>
@@ -516,19 +534,22 @@ function viewLibrary(){
   <input id="q" type="search" placeholder="Search strain, brand, terpene, METRC or lab sample ID" value="${esc(libQ)}">
   <div style="margin:14px 0 6px" class="small muted">Dominant terpene</div>
   <div class="chips" id="tchips"><button class="chip ${!libT?'on':''}" data-t="">Any</button>${Object.keys(tops).map(k=>`<button class="chip ${libT===k?'on':''}" data-t="${esc(k)}"><span class="dot" style="background:${col(k)}"></span>${esc(nm(k))}</button>`).join('')}</div>
-  <div style="margin:14px 0 6px" class="small muted">Sort by people’s reported relief, then by terpene research, for</div>
-  <div class="chips" id="cchips"><button class="chip ${!libC?'on':''}" data-c="">Newest</button>${CONCERNS.map(([k,l])=>`<button class="chip ${libC===k?'on':''}" data-c="${k}">${l}</button>`).join('')}</div>
+  <div style="margin:14px 0 6px" class="small muted">Find products for a condition</div>
+  <div class="chips" id="cchips"><button class="chip ${!libC?'on':''}" data-c="">All products</button>${CONDITIONS.map(([k,l])=>`<button class="chip ${libC===k?'on':''}" data-c="${k}">${l}</button>`).join('')}</div>
   ${libT ? terpPanel(libT,{close:true}) : ''}
+  ${condInfo}
   <div class="cards" style="margin-top:20px">${items.map(card).join('') || `<div class="empty">${list.length ? 'No products match that search.' : emptyMsg()}</div>`}</div>`;
   $('#q').oninput = e => { libQ = e.target.value; const pos = e.target.selectionStart; viewLibrary(); const q=$('#q'); q.focus(); q.setSelectionRange(pos,pos) };
   V.querySelectorAll('#tchips .chip').forEach(b => b.onclick = () => { libT = libT === b.dataset.t ? '' : b.dataset.t; viewLibrary() });
   const tc = $('#tclose'); if (tc) tc.onclick = () => { libT = ''; viewLibrary() };
-  V.querySelectorAll('#cchips .chip').forEach(b => b.onclick = () => { libC = b.dataset.c; viewLibrary() });
+  V.querySelectorAll('#cchips .chip').forEach(b => b.onclick = () => { libC = libC === b.dataset.c ? '' : b.dataset.c; viewLibrary() });
 }
 function emptyMsg(){ return !ready ? 'Connecting to the library…' : dbErr ? esc(dbErr) : 'No products yet. <a href="#add">Add the first COA</a>.' }
 function card(p){
   const adv = advertisedFor(p), c = continuity(p, adv && adv.terps), a = agg(p.id), top = ranked(p).slice(0,3);
-  const cr = libC && a.c[libC] ? `<span class="badge ok">${CONCERNS.find(x=>x[0]===libC)[1]} relief ${avg(a.c[libC]).toFixed(1)}/5 · ${a.c[libC].length}</span>` : '';
+  const rc = libC ? researchFor(p).find(o => o.c === libC) : null;
+  const cr = (libC && a.c[libC] ? `<span class="badge ok">People report ${avg(a.c[libC]).toFixed(1)}/5 relief · ${a.c[libC].length}</span>` : '') +
+    (rc ? `<span class="badge gold">${rc.items.sort((x,y)=>y.pct-x.pct).map(x => `${esc(nm(x.t))} ${x.pct.toFixed(2)}%`).join(' · ')}</span>` : '');
   return `<a class="card" href="#p-${encodeURIComponent(p.id)}">
     <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h3>${esc(p.productName||p.strain)}</h3><div class="small muted">${esc(p.brand||'Unknown brand')} · ${esc(p.matrix||'')}</div></div>
     ${c ? `<span class="badge gold" title="Advertised vs. COA">${c.score}</span>` : ''}</div>
