@@ -18,7 +18,7 @@ const UA = 'GoldLeafStandardBot/0.1 (+https://github.com/astahl1/goldleaf; colle
 const DELAY_MS = +(process.env.CRAWL_DELAY_MS || 4000);
 const MAX_PER_SOURCE = +(process.env.MAX_PER_SOURCE || 200);
 const ONLY = process.env.ONLY_SOURCE || '';
-let debugLeft = +(process.env.DEBUG_PAGES || 0);
+let debugLeft = +(process.env.DEBUG_PAGES || 0); const debugged = new Set();
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 12);
@@ -87,7 +87,7 @@ async function discover(page, src) {
 let pdfjs;
 async function pdfLines(buf) {
   pdfjs ||= require('pdfjs-dist/legacy/build/pdf.js');
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false, standardFontDataUrl: path.join(path.dirname(require.resolve('pdfjs-dist/package.json')), 'standard_fonts/'), verbosity: 0 }).promise;
   let L = [];
   for (let i = 1; i <= doc.numPages; i++) L = L.concat(linesFromItems((await (await doc.getPage(i)).getTextContent()).items));
   return L;
@@ -124,9 +124,10 @@ function toProduct(src, item, coa) {
   if (!p.lab) { const m = desc.match(/Tested by (.+?) on/i); if (m) p.lab = m[1] }
   if (p.totalTHC == null) { const m = desc.match(/THC:\s*([\d.]+)%/i); if (m) p.totalTHC = +m[1] }
   if (p.totalCBD == null) { const m = desc.match(/CBD:\s*([\d.]+)%/i); if (m) p.totalCBD = +m[1] }
-  const name = item.name || p.productName || meta['og:title'] || 'Unknown product';
+  const generic = /^(lab results?|test results?|download|view|open|certificates?( of analysis)?|coas?|third[- ]party tested|cart|results?|pdf|click here)\b/i;
+  const name = (item.name && !generic.test(item.name.trim()) ? item.name : '') || p.productName || meta['og:title'] || item.name || 'Unknown product';
   const strain = (p.strain && p.strain.length > 2 ? p.strain : name).replace(/\b\d+(\.\d+)?\s*(g|mg|oz|ml)\b.*$/i, '').replace(/\b(all in one|preroll|pre-roll|vape|cart|flower)\b/gi, '').replace(/\s+/g, ' ').trim();
-  const terpCount = Object.values(p.terpenes).filter(v => v > 0).length;
+  const status = p.quality === 'ok' ? 'ok' : p.quality || 'no-terpenes';
   return {
     id: (p.sampleId || p.metrc || 'c-' + sha(item.url)).replace(/[^A-Za-z0-9-]/g, '-'),
     productName: name, strain, brand: src.brand, licensee: src.license || p.licensee || '',
@@ -136,7 +137,7 @@ function toProduct(src, item, coa) {
     totalTHC: p.totalTHC ?? null, totalCBD: p.totalCBD ?? null, totalTerpenes: p.totalTerpenes ?? null,
     terpenes: p.terpenes, coaUrl: item.url, sourcePage: src.url,
     verified: true, verification: 'Read from the lab COA linked on the brand’s own website',
-    status: terpCount ? 'ok' : 'no-terpenes', crawledAt: new Date().toISOString(),
+    terpUnit: p.terpUnit || '', status, crawledAt: new Date().toISOString(),
   };
 }
 
@@ -172,8 +173,8 @@ async function main() {
         const coa = await readCOA(ctx, item.url);
         const prod = toProduct(src, item, coa);
         byUrl.set(item.url, prod); cache[item.url] = { at: prod.crawledAt, status: prod.status };
-        log.push(`  ${prod.status === 'ok' ? 'ok ' : 'no terpenes'} ${prod.productName}`);
-        if (prod.status !== 'ok' && debugLeft-- > 0) log.push(`  --- page text (${coa.kind}, ${coa.final || item.url}) ---\n` + coa.lines.slice(0, 120).map(l => '  | ' + l.slice(0, 160)).join('\n'));
+        log.push(`  ${prod.status === 'ok' ? 'ok ' : prod.status} | ${prod.productName} | ${prod.lab || '?'} | ${prod.terpUnit}`);
+        if (prod.status !== 'ok' && debugLeft > 0 && !debugged.has(src.url)) { debugged.add(src.url); debugLeft--; log.push(`  --- page text (${coa.kind}, ${coa.final || item.url}) ---\n` + coa.lines.slice(0, 120).slice(0, 90).map(l => '  | ' + l.slice(0, 140)).join('\n')) }
         if (process.env.DUMP_TEXT) await fs.writeFile(path.join(ROOT, 'crawler', `dump-${sha(item.url)}.txt`), coa.lines.join('\n'));
       } catch (e) { log.push(`  fail ${item.url}: ${e.message.split('\n')[0]}`) }
     }
@@ -185,7 +186,7 @@ async function main() {
   const SRC_OUT = process.env.SOURCES_OUT || path.join(ROOT, 'site/data/sources.json');
   const prevSrc = ONLY ? await readJson(SRC_OUT, []) : [];
   const srcList = [...prevSrc.filter(p => !srcStats.some(s => s.coaPage === p.coaPage)), ...srcStats].map(s => ({ ...s,
-    products: all.filter(p => p.sourcePage === s.coaPage && p.status !== 'no-terpenes').length,
+    products: all.filter(p => p.sourcePage === s.coaPage && p.status === 'ok').length,
     coasFound: all.filter(p => p.sourcePage === s.coaPage).length }));
   await fs.writeFile(SRC_OUT, JSON.stringify(srcList.sort((a, b) => a.brand.localeCompare(b.brand)), null, 1));
   await fs.writeFile(CACHE, JSON.stringify(cache, null, 1));

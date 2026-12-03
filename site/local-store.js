@@ -23,7 +23,7 @@
 
   const loaded = fetch('data/products.json', { cache: 'no-cache' })
     .then(r => r.ok ? r.json() : [])
-    .then(list => { base = Object.fromEntries(list.filter(p => p.status !== 'no-terpenes').map(p => [p.id, p])) })
+    .then(list => { base = Object.fromEntries(list.filter(p => !p.status || p.status === 'ok').map(p => [p.id, p])) })
     .catch(() => {});
 
   const key = p => p.split('/');
