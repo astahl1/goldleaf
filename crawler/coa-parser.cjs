@@ -63,41 +63,54 @@ function parseCOA(lines) {
   // Labs lay out terpene tables differently (Result first, or LOD/LOQ first, % or mg/g or ppm).
   // Collect every value column per analyte row, then pick the result column: the one that
   // holds ND/<LOQ entries and varies between analytes (LOD/LOQ/limit columns are constant).
-  const TOK = /(ND|NT|NR|<\s?LO[QD]|[0-9]*\.?[0-9]+)\s*(%|mg\s*\/\s*g|ppm|µg\s*\/\s*g|ug\s*\/\s*g)?/gi;
+  const TOK = /(ND|NT|NR|BQL|BLQ|NQ|<\s?[A-Za-z]{2,5}\b|<\s?[0-9]*\.?[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]*\.?[0-9]+)\s*(%|mg\s*\/\s*g|ppm|µg\s*\/\s*g|ug\s*\/\s*g)?/gi;
   const tStart = lines.findIndex(l => /terpene/i.test(l) && !/procedure|requested|terpene profile tp tm/i.test(l) && !/,.*,/.test(l));
   let scope = tStart >= 0 ? lines.slice(tStart) : lines;
   const rows = [];
   let total = null, seenAny = false;
+  // all aliases, longest first, for splitting lines that hold two analytes side by side
+  const ALIASES = TERPS.flatMap(([key, , al]) => al.map(a => ({ key, a }))).sort((x, y) => y.a.length - x.a.length);
+  const ALIAS_RE = new RegExp('(^|\\s)(' + ALIASES.map(x => esc(x.a)).join('|') + ')(?=\\s|:|$)', 'gi');
   for (const line of scope) {
     if (seenAny && /^(pesticide|heavy metal|microbial|mycotoxin|residual solvent|moisture|water activity|filth)/i.test(line)) break;
     if (/total terpenes/i.test(line)) { if (!total) total = line.replace(/^.*?total terpenes\s*(\([^)]*\))?\s*:?/i, ''); continue }
-    for (const [key, , aliases] of TERPS) {
-      if (rows.some(r => r.key === key)) continue;
-      const hit = aliases.find(a => new RegExp('^' + esc(a) + '(\\s|:|$)', 'i').test(line));
-      if (!hit) continue;
-      if (key === 'caryophyllene' && /oxide/i.test(line)) continue;
-      const rest = line.slice(hit.length);
-      if (/^\s*,/.test(rest) || (/^\s*[a-z]/i.test(rest) && !/^\s*(ND|NT|NR)\b/i.test(rest))) continue;    // e.g. "Limonene oxide", prose
-      const toks = [...rest.matchAll(TOK)].map(m => ({ raw: m[1], unit: (m[2] || '').replace(/\s/g, '').toLowerCase() }));
-      if (toks.length) { rows.push({ key, toks }); seenAny = true }
-      break;
-    }
+    const hits = [...line.matchAll(ALIAS_RE)].map(m => ({ at: m.index + m[1].length, name: m[2] }));
+    if (!hits.length || hits[0].at !== 0) continue;
+    hits.forEach((h, i) => {
+      const seg = line.slice(h.at, i + 1 < hits.length ? hits[i + 1].at : undefined);
+      const al = ALIASES.find(x => x.a.toLowerCase() === h.name.toLowerCase());
+      if (!al || rows.some(r => r.key === al.key)) return;
+      if (al.key === 'caryophyllene' && /^caryophyllene\s+oxide/i.test(seg.replace(/^(beta|β|b)-/i, ''))) return;
+      const rest = seg.slice(h.name.length);
+      if (/^\s*,/.test(rest) || (/^\s*[a-z]/i.test(rest) && !/^\s*(ND|NT|NR|BQL|BLQ|NQ)\b/i.test(rest))) return;
+      const toks = [...rest.matchAll(TOK)].map(m => ({ raw: m[1].replace(/,/g, ''), unit: (m[2] || '').replace(/\s/g, '').toLowerCase() }));
+      if (toks.length) { rows.push({ key: al.key, toks }); seenAny = true }
+    });
   }
   const headTxt = scope.slice(0, 12).join(' ');
   const isNum = t => /^[0-9.]+$/.test(t.raw);
   if (rows.length) {
     const ncol = Math.max(...rows.map(r => r.toks.length));
-    let best = 0, bestScore = -1;
+    const colStats = [];
     for (let c = 0; c < ncol; c++) {
       const col = rows.map(r => r.toks[c]).filter(Boolean);
       const nd = col.filter(t => !isNum(t)).length;
       const distinct = new Set(col.filter(isNum).map(t => t.raw)).size;
-      const score = (nd > 0 ? 1000 : 0) + distinct * 10 - c;     // prefer ND-bearing, varying, leftmost
-      if (score > bestScore) { bestScore = score; best = c }
+      colStats.push({ c, nd, distinct, score: (nd > 0 ? 1000 : 0) + distinct * 10 - c });   // prefer ND-bearing, varying, leftmost
+    }
+    colStats.sort((a, b) => b.score - a.score);
+    let best = colStats[0].c, pairedPct = false;
+    // when a lab prints the same result as mg/g and %, the two columns differ by 10x: take the % one
+    const cands = colStats.filter(x => x.nd > 0 && x.distinct > 1).map(x => x.c);
+    for (const a of cands) for (const b of cands) {
+      if (a === b) continue;
+      const ratios = rows.map(r => r.toks[a] && r.toks[b] && isNum(r.toks[a]) && isNum(r.toks[b]) && +r.toks[b].raw > 0 ? +r.toks[a].raw / +r.toks[b].raw : null).filter(x => x);
+      const med = ratios.sort((x, y) => x - y)[Math.floor(ratios.length / 2)];
+      if (ratios.length >= 2 && med > 8 && med < 12) { best = b; pairedPct = true }
     }
     const vals = rows.map(r => ({ key: r.key, t: r.toks[best] }));
     const units = vals.map(v => v.t && v.t.unit).filter(Boolean);
-    let unit = units.length ? units.sort((a, b) => units.filter(u => u === b).length - units.filter(u => u === a).length)[0] : '';
+    let unit = pairedPct && !units.length ? '%' : units.length ? units.sort((a, b) => units.filter(u => u === b).length - units.filter(u => u === a).length)[0] : '';
     const nums = vals.filter(v => v.t && isNum(v.t)).map(v => +v.t.raw);
     if (!unit) {
       const mx = Math.max(0, ...nums);

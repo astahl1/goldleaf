@@ -163,8 +163,8 @@ async function main() {
     srcStats.push(st);
     if (!(await allowed(src.url))) { st.status = 'robots-disallowed'; log.push(`skip ${src.url}: robots.txt`); continue }
     let items = [];
-    try { items = (await discover(page, src)).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
-    st.links = items.length; if (!items.length) st.status = 'no-coa-links';
+    try { const all0 = await discover(page, src); st.linksTotal = all0.length; items = all0.filter(it => !(cache[it.url]?.status === 'ok' && byUrl.has(it.url))).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
+    st.links = st.linksTotal || 0; if (!st.links) st.status = 'no-coa-links';
     log.push(`${src.brand}: ${items.length} COA links`);
     for (const item of items) {
       if (cache[item.url]?.status === 'ok' && byUrl.has(item.url)) continue;   // already read

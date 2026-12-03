@@ -11,7 +11,7 @@ on:
       max_per_source:
         description: "Max COAs per brand page"
         required: false
-        default: "200"
+        default: "40"
       debug_pages:
         description: "Print the text of this many unreadable COAs to the log"
         required: false
@@ -53,7 +53,7 @@ jobs:
       - name: Crawl brand COA pages
         env:
           ONLY_SOURCE: ${{ github.event.inputs.only_source }}
-          MAX_PER_SOURCE: ${{ github.event.inputs.max_per_source || '200' }}
+          MAX_PER_SOURCE: ${{ github.event.inputs.max_per_source || '40' }}
           DEBUG_PAGES: ${{ github.event.inputs.debug_pages || '0' }}
           DUMP_TEXT: "1"
         run: npm run crawl
