@@ -34,7 +34,7 @@ header{background:var(--leaf);color:#f3f0e4;margin-top:calc(-1*env(safe-area-ins
 .seal{width:40px;height:40px;flex:none}
 .tag{color:#d9c78f;font-size:15px;margin:6px 0 16px}
 nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav a{color:#cfe0d6;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;white-space:nowrap;font-weight:500}
+nav a{flex:none;color:#cfe0d6;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;white-space:nowrap;font-weight:500}
 nav a.on{background:var(--bg);color:var(--ink)}
 main{padding-block:28px 64px}
 .muted{color:var(--mute)}
@@ -57,10 +57,14 @@ label{font-weight:500;font-size:14px}
 .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
 .card{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
 .card:hover{border-color:var(--leaf2)}
+.thumb{flex:none;border-radius:12px;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .ph{position:absolute;inset:0;display:grid;place-items:center;font:700 18px Outfit,sans-serif;color:#fff}
 .strip{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 8px;background:var(--line)}
 .strip span{display:block;height:100%}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;border:1px solid var(--line);white-space:nowrap}
 .card .badge{white-space:normal}
+.card h3,main h2{overflow-wrap:anywhere}
 input[type=range]{accent-color:var(--leaf2);height:28px}
 .badge.gold{border-color:var(--gold);color:var(--gold)}
 .badge.ok{border-color:var(--leaf2);color:var(--leaf2)}
@@ -452,6 +456,15 @@ function viewResearch(){
   <p class="small muted" style="margin-top:20px">How products are matched: each product’s terpene shares are weighted by evidence (human studies count fully, animal studies half, lab-only studies a quarter, and claims without studies not at all). Background: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3165946/" rel="noopener">Russo 2011</a>; <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11870048/" rel="noopener">entourage effect review, 2024</a>.</p>`;
 }
 
+// Product photo (from the brand's COA page or the lab's sample photo), or a terpene-coloured placeholder.
+function thumb(p, size){
+  const r = ranked(p), c1 = col((r[0]||[])[0]), c2 = col((r[1]||r[0]||[])[0]);
+  const ini = String(p.strain || p.productName || '?').replace(/[^A-Za-z0-9 ]/g,'').split(/\s+/).filter(Boolean).slice(0,2).map(w => w[0]).join('').toUpperCase() || '?';
+  const img = /^https:\/\//.test(p.image||'') ? `<img src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="pimg">` : '';
+  return `<span class="thumb" style="width:${size}px;height:${size}px"><span class="ph" style="background:linear-gradient(135deg,${c1},${c2});font-size:${Math.round(size/3)}px" aria-hidden="true">${esc(ini)}</span>${img}</span>`;
+}
+document.addEventListener('error', e => { if (e.target && e.target.classList && e.target.classList.contains('pimg')) e.target.remove() }, true);
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = s => document.querySelector(s);
 const V = $('#view');
@@ -586,7 +599,7 @@ function card(p){
   const cr = (libC && a.c[libC] ? `<span class="badge ok">People report ${avg(a.c[libC]).toFixed(1)}/5 relief · ${a.c[libC].length}</span>` : '') +
     (rc ? `<span class="badge gold">${rc.items.sort((x,y)=>y.pct-x.pct).map(x => `${esc(nm(x.t))} ${x.pct.toFixed(2)}%`).join(' · ')}</span>` : '');
   return `<a class="card" href="#p-${encodeURIComponent(p.id)}">
-    <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><h3>${esc(p.productName||p.strain)}</h3><div class="small muted">${esc(p.brand||'Unknown brand')} · ${esc(p.matrix||'')}</div></div>
+    <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start">${thumb(p,56)}<div><h3>${esc(p.productName||p.strain)}</h3><div class="small muted">${esc(p.brand||'Unknown brand')} · ${esc(p.matrix||'')}</div></div></div>
     ${c ? `<span class="badge gold" title="Advertised vs. COA">${c.score}</span>` : ''}</div>
     ${strip(p)}
     <div class="small">${top.map(([k,v])=>`<span style="white-space:nowrap;margin-right:10px"><span class="dot" style="background:${col(k)}"></span>${esc(nm(k))} ${v.toFixed(2)}%</span>`).join('')}</div>
@@ -605,8 +618,8 @@ function viewProduct(id){
   V.innerHTML = `
   <p class="small"><a href="#library">← Library</a></p>
   <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:6px">
-    <div><h2 style="font-size:clamp(28px,4.5vw,42px)">${esc(p.productName||p.strain)}</h2>
-    <p class="muted" style="margin:6px 0 0">${esc(p.brand||'Unknown brand')} · ${esc(p.matrix||'')} ${p.sampleType?'· '+esc(p.sampleType):''}</p></div>
+    <div class="row" style="gap:16px;flex-wrap:nowrap;align-items:center">${thumb(p,96)}<div><h2 style="font-size:clamp(28px,4.5vw,42px)">${esc(p.productName||p.strain)}</h2>
+    <p class="muted" style="margin:6px 0 0">${esc(p.brand||'Unknown brand')} · ${esc(p.matrix||'')} ${p.sampleType?'· '+esc(p.sampleType):''}</p></div></div>
     <div class="row">${p.verified?'<span class="badge ok">Verified COA</span>':'<span class="badge warn">Unverified submission</span>'}<a class="btn" href="#report-${encodeURIComponent(p.id)}">${mine?'Update my report':'Report how it worked'}</a></div>
   </div>
   <div class="kpis">
@@ -662,6 +675,7 @@ function viewProduct(id){
       <dt>METRC package</dt><dd>${esc(p.metrc||'—')}</dd>
       <dt>Lot</dt><dd>${esc(p.lot||'—')}</dd>
       <dt>Report date</dt><dd>${esc(p.reportDate||'—')}</dd>
+      ${p.image&&p.imageSource?`<dt>Photo</dt><dd>From the ${esc(p.imageSource)}${p.sourcePage&&/^https:\/\//.test(p.sourcePage)?` (<a href="${esc(p.sourcePage)}" rel="noopener">${esc(new URL(p.sourcePage).hostname.replace(/^www\./,''))}</a>)`:''}</dd>`:''}
       ${/^https:\/\//.test(p.coaUrl||'')?`<dt>Source COA</dt><dd><a href="${esc(p.coaUrl)}" rel="noopener">View the lab certificate</a></dd>`:''}
     </dl>
     ${canEdit ? `<div class="row" style="margin-top:14px"><button class="btn ghost" id="verify">${p.verified?'Mark as unverified':'Mark COA as verified'}</button><button class="btn ghost" id="del" style="color:var(--bad);border-color:var(--bad)">Remove product</button></div>` : ''}

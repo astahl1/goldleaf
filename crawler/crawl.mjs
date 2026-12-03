@@ -18,6 +18,7 @@ const UA = 'GoldLeafStandardBot/0.1 (+https://github.com/astahl1/goldleaf; colle
 const DELAY_MS = +(process.env.CRAWL_DELAY_MS || 4000);
 const MAX_PER_SOURCE = +(process.env.MAX_PER_SOURCE || 200);
 const ONLY = process.env.ONLY_SOURCE || '';
+let imgBudget = +(process.env.IMAGE_BACKFILL || 300);
 let debugLeft = +(process.env.DEBUG_PAGES || 0); const debugged = new Set();
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -77,7 +78,21 @@ async function discover(page, src) {
       }
       if (!label) label = a.textContent.trim();
       const [name, code] = label.split('|').map(s => s.trim());
-      out.push({ name, code: code || '', url: href });
+      // product photo: an image in the same card as this COA link (and no other COA link)
+      let image = '';
+      let card = a;
+      for (let i = 0; i < 6 && card.parentElement; i++) {
+        card = card.parentElement;
+        const links = [...card.querySelectorAll('a[href]')].filter(x => re.test(x.href) && x.href !== href);
+        if (links.length) break;
+        const img = [...card.querySelectorAll('img')].find(im => {
+          const src = im.currentSrc || im.src || im.getAttribute('data-src') || '';
+          const w = im.naturalWidth || +im.getAttribute('width') || 0;
+          return src && !/logo|icon|avatar|placeholder|spacer|badge|\.svg/i.test(src + ' ' + im.alt + ' ' + im.className) && (w === 0 || w >= 80);
+        });
+        if (img) { image = img.currentSrc || img.src || new URL(img.getAttribute('data-src'), location.href).href; break }
+      }
+      out.push({ name, code: code || '', url: href, image: /^https:\/\//.test(image) ? image : '' });
     }
     return out;
   }, { linkPattern: src.linkPattern });
@@ -117,6 +132,15 @@ async function readCOA(ctx, url) {
   } finally { await page.close() }
 }
 
+function pickImage(...cands) {
+  return cands.find(u => /^https:\/\//.test(u || '') && !/logo|icon|favicon|default|placeholder|og-image-default/i.test(u)) || '';
+}
+// Lab viewers such as Confident LIMS publish a photo of the tested sample in their og:image tag.
+async function ogImage(url) {
+  try { const r = await fetch(url, { headers: { 'user-agent': UA } }); if (!r.ok) return ''; const h = (await r.text()).slice(0, 200000);
+    const m = h.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || h.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+    return m ? m[1].replace(/&amp;/g, '&') : '' } catch { return '' }
+}
 function toProduct(src, item, coa) {
   const p = parseCOA(coa.lines);
   const meta = coa.meta || {};
@@ -125,7 +149,8 @@ function toProduct(src, item, coa) {
   if (p.totalTHC == null) { const m = desc.match(/THC:\s*([\d.]+)%/i); if (m) p.totalTHC = +m[1] }
   if (p.totalCBD == null) { const m = desc.match(/CBD:\s*([\d.]+)%/i); if (m) p.totalCBD = +m[1] }
   const generic = /^(lab results?|test results?|download|view|open|certificates?( of analysis)?|coas?|third[- ]party tested|cart|results?|pdf|click here)\b/i;
-  const name = (item.name && !generic.test(item.name.trim()) ? item.name : '') || p.productName || meta['og:title'] || item.name || 'Unknown product';
+  const name0 = (item.name && !generic.test(item.name.trim()) ? item.name : '') || p.productName || meta['og:title'] || item.name || 'Unknown product';
+  const name = name0.replace(/_/g, ' ').replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim();
   const strain = (p.strain && p.strain.length > 2 ? p.strain : name).replace(/\b\d+(\.\d+)?\s*(g|mg|oz|ml)\b.*$/i, '').replace(/\b(all in one|preroll|pre-roll|vape|cart|flower)\b/gi, '').replace(/\s+/g, ' ').trim();
   const status = p.quality === 'ok' ? 'ok' : p.quality || 'no-terpenes';
   return {
@@ -137,6 +162,7 @@ function toProduct(src, item, coa) {
     totalTHC: p.totalTHC ?? null, totalCBD: p.totalCBD ?? null, totalTerpenes: p.totalTerpenes ?? null,
     terpenes: p.terpenes, coaUrl: item.url, sourcePage: src.url,
     verified: true, verification: 'Read from the lab COA linked on the brand’s own website',
+    image: pickImage(item.image, meta['og:image']), imageSource: item.image ? 'brand COA page' : meta['og:image'] ? 'lab sample photo' : '',
     terpUnit: p.terpUnit || '', status, crawledAt: new Date().toISOString(),
   };
 }
@@ -163,9 +189,17 @@ async function main() {
     srcStats.push(st);
     if (!(await allowed(src.url))) { st.status = 'robots-disallowed'; log.push(`skip ${src.url}: robots.txt`); continue }
     let items = [];
-    try { const all0 = await discover(page, src); st.linksTotal = all0.length; items = all0.filter(it => !(cache[it.url]?.status === 'ok' && byUrl.has(it.url))).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
+    let all0 = [];
+    try { all0 = await discover(page, src); st.linksTotal = all0.length; items = all0.filter(it => !(cache[it.url]?.status === 'ok' && byUrl.has(it.url))).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
     st.links = st.linksTotal || 0; if (!st.links) st.status = 'no-coa-links';
     log.push(`${src.brand}: ${items.length} COA links`);
+    // add photos to products read before images were collected
+    for (const it of all0) {
+      const prev = byUrl.get(it.url); if (!prev || prev.image) continue;
+      let img = pickImage(it.image);
+      if (!img && /confidentlims\.com/.test(it.url) && imgBudget-- > 0 && (await allowed(it.url))) { await polite(it.url); img = pickImage(await ogImage(it.url)) }
+      if (img) { prev.image = img; prev.imageSource = it.image ? 'brand COA page' : 'lab sample photo' }
+    }
     for (const item of items) {
       if (cache[item.url]?.status === 'ok' && byUrl.has(item.url)) continue;   // already read
       if (!(await allowed(item.url))) { log.push(`  skip ${item.url}: robots.txt`); continue }
