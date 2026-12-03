@@ -190,7 +190,7 @@ async function main() {
     }))
     .filter(s => s.license);
   for (const s of stores) s.addressKey = addressKey(s.address);
-  console.log(`${rows.length} license rows, ${stores.length} active storefront licenses, ${stores.filter(s => /^operational/i.test(s.operational)).length} operational`);
+  console.log(`${rows.length} license rows, ${stores.length} active storefront licenses, ${stores.filter(s => s.operational && !/^non/i.test(s.operational)).length} operational`);
   await geocodeAll(stores);
 
   // brand where-to-buy pages
