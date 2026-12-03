@@ -1,1 +1,578 @@
-{}
+{
+ "https://sunwalkerfarms.com/coa": {
+  "at": "2026-12-03T01:53:44.936Z",
+  "status": "ok"
+ },
+ "https://share.confidentlims.com/samples/public/share/4d96c3fa-9921-4512-a446-61c249a0ce76": {
+  "at": "2026-12-03T01:53:50.316Z",
+  "status": "no-terpenes"
+ },
+ "https://share.confidentlims.com/samples/public/share/6816a0f5-de30-4ee4-acb4-67c08d96793a": {
+  "at": "2026-12-03T01:53:55.262Z",
+  "status": "no-terpenes"
+ },
+ "https://ny-keystonestatetesting.grow.labware.cloud/COA?guid=1A53C205-AB08-405C-894C-43B14EEB513D": {
+  "at": "2026-12-03T01:54:00.026Z",
+  "status": "no-terpenes"
+ },
+ "https://lims.tagleaf.com/coas/DNnTkLLi4zHycJ93tQBJrdhmBuAjez7ZbRWxiREYVXPxFHMkQI": {
+  "at": "2026-12-03T01:54:08.636Z",
+  "status": "ok"
+ },
+ "https://lims.tagleaf.com/coas/dHHZZGrRF0U6nxKtA4MeOU7Tu2BdrPOcB7ijsnaFEFuNwrxB0a": {
+  "at": "2026-12-03T01:54:12.972Z",
+  "status": "ok"
+ },
+ "https://lims.tagleaf.com/coas/G251osoaNrmSRSalSC0YtibgHjXOt7zNMjQYRuF8OWzMVMENzr": {
+  "at": "2026-12-03T01:54:17.553Z",
+  "status": "ok"
+ },
+ "https://lims.tagleaf.com/coas/bRO5N54SPfBSnYx95mXbMayuSOJyBEaq97csi9RbdZ7cFxlkPn": {
+  "at": "2026-12-03T01:54:21.898Z",
+  "status": "ok"
+ },
+ "https://www.adkhempfarms.com/wp-content/uploads/2023/08/CBD_Gummies.pdf": {
+  "at": "2026-12-03T01:54:26.627Z",
+  "status": "no-terpenes"
+ },
+ "https://www.adkhempfarms.com/wp-content/uploads/2023/08/Electra.pdf": {
+  "at": "2026-12-03T01:54:30.263Z",
+  "status": "no-terpenes"
+ },
+ "https://www.adkhempfarms.com/wp-content/uploads/2023/08/FireandIceBalm.pdf": {
+  "at": "2026-12-03T01:54:34.360Z",
+  "status": "no-terpenes"
+ },
+ "https://www.adkhempfarms.com/wp-content/uploads/2023/08/HawaiinHaze.pdf": {
+  "at": "2026-12-03T01:54:38.170Z",
+  "status": "no-terpenes"
+ },
+ "https://aeternacannabis.com/media/2605-050-Death-Star.pdf": {
+  "at": "2026-12-03T01:54:44.290Z",
+  "status": "suspect: repeated values"
+ },
+ "https://aeternacannabis.com/media/2605-023-Ego-Checker.pdf": {
+  "at": "2026-12-03T01:54:48.267Z",
+  "status": "suspect: repeated values"
+ },
+ "https://aeternacannabis.com/media/2605-034-Jelly-Rancher.pdf": {
+  "at": "2026-12-03T01:54:52.228Z",
+  "status": "suspect: repeated values"
+ },
+ "https://aeternacannabis.com/media/2605-036-Garlic-Runtz.pdf": {
+  "at": "2026-12-03T01:54:56.236Z",
+  "status": "suspect: repeated values"
+ },
+ "https://www.allthatchocolate.com/wp-content/uploads/2026/11/MC266-Lab-results.pdf": {
+  "at": "2026-12-03T01:55:03.087Z",
+  "status": "ok"
+ },
+ "https://www.allthatchocolate.com/wp-content/uploads/2026/08/MC265-Lab-Results.pdf": {
+  "at": "2026-12-03T01:55:07.055Z",
+  "status": "no-terpenes"
+ },
+ "https://www.allthatchocolate.com/wp-content/uploads/2026/06/MC264-Lab-Results.pdf": {
+  "at": "2026-12-03T01:55:11.084Z",
+  "status": "suspect: repeated values"
+ },
+ "https://www.allthatchocolate.com/wp-content/uploads/2026/04/MC263.pdf": {
+  "at": "2026-12-03T01:55:15.058Z",
+  "status": "no-terpenes"
+ },
+ "https://battenkillbuds.com/wp-content/uploads/2026/11/COA-SNYBKB1105CNSCCE0033003-PurpleZlushAIODVape05g-2026PZV1-002-1.pdf": {
+  "at": "2026-12-03T01:55:27.492Z",
+  "status": "suspect: repeated values"
+ },
+ "https://battenkillbuds.com/wp-content/uploads/2026/11/COA-SNYBKB1105CNSCCE0033004-BananaCondaAIODVape05g-2026BCV1-002-1.pdf": {
+  "at": "2026-12-03T01:55:31.132Z",
+  "status": "suspect: repeated values"
+ },
+ "https://battenkillbuds.com/wp-content/uploads/2026/11/COA-SNYBKB1105CNSCCE0033005-ItalianIceAIODVape05g-2026IIV1-002-1.pdf": {
+  "at": "2026-12-03T01:55:35.134Z",
+  "status": "no-terpenes"
+ },
+ "https://battenkillbuds.com/wp-content/uploads/2026/09/COA_Super-Boof-AIODVape-.5g_2026-4-1_Compliance_AL60807012-006.pdf": {
+  "at": "2026-12-03T01:55:39.332Z",
+  "status": "ok"
+ },
+ "https://bisonbotanics.com/wp-content/uploads/2026/11/2502RLI0142-0536-Northeast-Botanicals-Distribution-2.65oz-2_1-CBD-THC-Salve.pdf": {
+  "at": "2026-12-03T01:55:44.403Z",
+  "status": "no-terpenes"
+ },
+ "https://bisonbotanics.com/wp-content/uploads/2026/11/2502RLI0142-0535-Northeast-Botanicals-Distribution-2.65oz-Full-Spectrum-Salve.pdf": {
+  "at": "2026-12-03T01:55:48.491Z",
+  "status": "no-terpenes"
+ },
+ "https://bisonbotanics.com/wp-content/uploads/2026/11/2502RLI0142-0534-Northeast-Botanicals-Distribution-.5oz-Full-Spectrum-Salve.pdf": {
+  "at": "2026-12-03T01:55:52.490Z",
+  "status": "no-terpenes"
+ },
+ "https://bisonbotanics.com/wp-content/uploads/2026/11/2502RLI0142-0533-Northeast-Botanicals-Distribution-.5oz-2_1-CBD-THC-Salve.pdf": {
+  "at": "2026-12-03T01:55:56.386Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.prod.website-files.com/6a76a35f29f713ececb23d48/6a92f8261a26e3c11eb19095_2608RLI0898-4513%20-%20Bone%20Creek%20-%20Toad%20Venom%201g%20Pre%20Roll.pdf": {
+  "at": "2026-12-03T01:56:57.817Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/6a76a35f29f713ececb23d48/6a92f8a3176eadffba0d97de_2608RLI0898-4514%20-%20Bone%20Creek%20-%20The%20Queen%201g%20Pre%20Roll.pdf": {
+  "at": "2026-12-03T01:57:01.792Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/6a76a35f29f713ececb23d48/6a866b92670c5ee88debd73c_20260812-BONE-001-Poison%20Dart%20Frog%203.5g%20Jar.pdf": {
+  "at": "2026-12-03T01:57:05.749Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/6a76a35f29f713ececb23d48/6a80babc21e7807773771d98_20260317-BONE-001-Zpie%203.5g%20Jar.pdf": {
+  "at": "2026-12-03T01:57:09.729Z",
+  "status": "suspect: repeated values"
+ },
+ "https://cdn.prod.website-files.com/68c37d602f5425023dcf5efd/697d22a02a515d2dc892d48d_X260115_0001_Blue_Dream_22084.pdf": {
+  "at": "2026-12-03T01:58:23.004Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.prod.website-files.com/68c37d602f5425023dcf5efd/697d21eb84e5784cca3fd838_X260115_0001_Northern_Lights_22080.pdf": {
+  "at": "2026-12-03T01:58:26.962Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.prod.website-files.com/68c37d602f5425023dcf5efd/697d2192685dd5aad4144a67_X260115_0001_Presidential_Kush_22079.pdf": {
+  "at": "2026-12-03T01:58:30.959Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.prod.website-files.com/68c37d602f5425023dcf5efd/697d225de5b2cf56fe35b255_X260115_0001_Purple_Gorilla_22082.pdf": {
+  "at": "2026-12-03T01:58:34.981Z",
+  "status": "no-terpenes"
+ },
+ "https://www.centralprocessorsny.com/coa/LE-STL-0012.pdf": {
+  "at": "2026-12-03T01:58:39.303Z",
+  "status": "no-terpenes"
+ },
+ "https://www.centralprocessorsny.com/coa/EG20-CHY-0001.pdf": {
+  "at": "2026-12-03T01:58:43.332Z",
+  "status": "no-terpenes"
+ },
+ "https://www.centralprocessorsny.com/coa/WF-GML-0002.pdf": {
+  "at": "2026-12-03T01:58:47.298Z",
+  "status": "ok"
+ },
+ "https://www.centralprocessorsny.com/coa/PR2-SLD-0001.pdf": {
+  "at": "2026-12-03T01:58:51.299Z",
+  "status": "ok"
+ },
+ "https://www.e29labs.com/s/20250514AllDayGuavaZ1gAIOADGZ10A050725.pdf": {
+  "at": "2026-12-03T02:00:05.958Z",
+  "status": "ok"
+ },
+ "https://www.e29labs.com/s/20250714AllDayBruceBanner1gAIOADBB10A250705.pdf": {
+  "at": "2026-12-03T02:00:09.715Z",
+  "status": "ok"
+ },
+ "https://www.e29labs.com/s/20250714AllDayGuavaZ1gAIOADGZ10A250705.pdf": {
+  "at": "2026-12-03T02:00:13.797Z",
+  "status": "ok"
+ },
+ "https://empirefarm1830.com/wp-content/uploads/2023/11/COA.pdf": {
+  "at": "2026-12-03T02:00:20.471Z",
+  "status": "ok"
+ },
+ "https://cdn.shopify.com/s/files/1/0262/0912/4424/files/Empire_Hemp_Co_CBD_Oil_600mg.pdf?v=1724252855": {
+  "at": "2026-12-03T02:00:26.339Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.shopify.com/s/files/1/0262/0912/4424/files/Empire_Hemp_Co_CBD_Oil_1800mg.pdf?v=1724252855": {
+  "at": "2026-12-03T02:00:30.307Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.shopify.com/s/files/1/0262/0912/4424/files/Empire_Hemp_Co_CBD_The_Balm.pdf?v=1724252855": {
+  "at": "2026-12-03T02:00:34.294Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.shopify.com/s/files/1/0262/0912/4424/files/Empire_Hemp_Co_CBD_Muscle_Mousse.pdf?v=1724252855": {
+  "at": "2026-12-03T02:00:38.345Z",
+  "status": "no-terpenes"
+ },
+ "https://farmgirlgreens.com/coa-pdfs/coa-TP-260919-RE.pdf": {
+  "at": "2026-12-03T02:01:44.972Z",
+  "status": "suspect: total terpenes out of range"
+ },
+ "https://farmgirlgreens.com/coa-pdfs/coa-LB-26022-F.pdf": {
+  "at": "2026-12-03T02:01:48.847Z",
+  "status": "suspect: total terpenes out of range"
+ },
+ "https://farmgirlgreens.com/coa-pdfs/coa-HY-260920-RE.pdf": {
+  "at": "2026-12-03T02:01:52.877Z",
+  "status": "suspect: repeated values"
+ },
+ "https://farmgirlgreens.com/coa-pdfs/coa-GL-260920-RE.pdf": {
+  "at": "2026-12-03T02:01:56.874Z",
+  "status": "no-terpenes"
+ },
+ "https://www.heyflamer.com/s/SG-fpr25003.pdf": {
+  "at": "2026-12-03T02:02:19.360Z",
+  "status": "ok"
+ },
+ "https://www.heyflamer.com/s/SG-fpr25004.pdf": {
+  "at": "2026-12-03T02:02:23.282Z",
+  "status": "ok"
+ },
+ "https://www.heyflamer.com/s/sg-fpr26002.pdf": {
+  "at": "2026-12-03T02:02:27.355Z",
+  "status": "ok"
+ },
+ "https://www.heyflamer.com/s/CR-HF-75-SG-1.pdf": {
+  "at": "2026-12-03T02:02:31.275Z",
+  "status": "suspect: repeated values"
+ },
+ "https://www.ithacaorganicscanna.co/s/EIGHTH-BC-002-77451.pdf": {
+  "at": "2026-12-03T02:03:36.127Z",
+  "status": "ok"
+ },
+ "https://www.ithacaorganicscanna.co/s/EIGHTH-BC-001-67321.pdf": {
+  "at": "2026-12-03T02:03:39.920Z",
+  "status": "ok"
+ },
+ "https://www.ithacaorganicscanna.co/s/35-CC-005-110702.pdf": {
+  "at": "2026-12-03T02:03:44.057Z",
+  "status": "ok"
+ },
+ "https://www.ithacaorganicscanna.co/s/35-CChem-004-88051.pdf": {
+  "at": "2026-12-03T02:03:48.016Z",
+  "status": "ok"
+ },
+ "https://gnomewellness.com/pages/coa-750": {
+  "at": "2026-12-03T02:05:08.834Z",
+  "status": "no-terpenes"
+ },
+ "https://gnomewellness.com/pages/coa-1000": {
+  "at": "2026-12-03T02:05:15.742Z",
+  "status": "no-terpenes"
+ },
+ "https://gnomewellness.com/pages/coa-1800": {
+  "at": "2026-12-03T02:05:22.867Z",
+  "status": "no-terpenes"
+ },
+ "https://gnomewellness.com/pages/coa-2000": {
+  "at": "2026-12-03T02:05:30.007Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.prod.website-files.com/67874db077c3c4bcf5cec3b6/6941938d1295e8b25742d134_COA%20-%20Florette-%20WF-%203.5g%20Whole%20Flower-%20Trop%20Cherry.pdf": {
+  "at": "2026-12-03T02:05:34.332Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/67874db077c3c4bcf5cec3b6/694191d6dfa1c8c5656e1012_COA%20-%20Florette-%20WF-%203.5g%20Whole%20Flower-%20Kiwi%20Cherry%20Gelato.pdf": {
+  "at": "2026-12-03T02:05:38.202Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/67874db077c3c4bcf5cec3b6/694190e8df21d7a9c6d60cc7_COA%20-%20FLORETTE-%20PRJ-%20.5g%205-PACK-%20KOSHER%20KUSH.pdf": {
+  "at": "2026-12-03T02:05:42.212Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/67874db077c3c4bcf5cec3b6/69418c8eb116ac076291a38e_COA%20-%20Exotics-%201g%204-pack-%20Sour%20Strawberry%20Mintz.pdf": {
+  "at": "2026-12-03T02:05:46.207Z",
+  "status": "ok"
+ },
+ "https://eatgron.com/wp-content/uploads/2026/12/AZ-GPL-TC-B4-Final.pdf": {
+  "at": "2026-12-03T02:05:51.378Z",
+  "status": "ok"
+ },
+ "https://eatgron.com/wp-content/uploads/2026/12/AZ-GPL-LL-B3-Final.pdf": {
+  "at": "2026-12-03T02:05:55.261Z",
+  "status": "ok"
+ },
+ "https://eatgron.com/wp-content/uploads/2026/12/AZ-GCB-DCB-B2-Final.pdf": {
+  "at": "2026-12-03T02:05:59.253Z",
+  "status": "ok"
+ },
+ "https://eatgron.com/wp-content/uploads/2026/12/AZ-GPL-WB-B2-Final.pdf": {
+  "at": "2026-12-03T02:06:03.263Z",
+  "status": "ok"
+ },
+ "https://cdn.shopify.com/s/files/1/0579/2402/6520/files/Full-Panel-Be-Calm-PP00008_1.pdf?v=1639937640": {
+  "at": "2026-12-03T02:06:10.979Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.shopify.com/s/files/1/0579/2402/6520/files/Sex_Addict.pdf?v=1639603247": {
+  "at": "2026-12-03T02:06:14.864Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.shopify.com/s/files/1/0579/2402/6520/files/Pleasure.pdf?v=1639603242": {
+  "at": "2026-12-03T02:06:18.891Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.shopify.com/s/files/1/0579/2402/6520/files/Mental_Stimulation.pdf?v=1639603232": {
+  "at": "2026-12-03T02:06:22.883Z",
+  "status": "no-terpenes"
+ },
+ "https://assets.cdn.filesafe.space/iNKliajKXF4SMkGOILgp/media/6a45b94208049c65ab6f5503.pdf": {
+  "at": "2026-12-03T02:06:28.182Z",
+  "status": "ok"
+ },
+ "https://assets.cdn.filesafe.space/iNKliajKXF4SMkGOILgp/media/6ad7aa60989628c77aa92c61.pdf": {
+  "at": "2026-12-03T02:06:32.173Z",
+  "status": "ok"
+ },
+ "https://assets.cdn.filesafe.space/iNKliajKXF4SMkGOILgp/media/6a45b98b2bed802fc6f31dfc.pdf": {
+  "at": "2026-12-03T02:06:36.132Z",
+  "status": "ok"
+ },
+ "https://assets.cdn.filesafe.space/iNKliajKXF4SMkGOILgp/media/6a45b940b653a0ddc242844d.pdf": {
+  "at": "2026-12-03T02:06:40.162Z",
+  "status": "ok"
+ },
+ "https://www.hellskitchencannabis.co/s/Greenleaf-Cookie-Funk-COA.pdf": {
+  "at": "2026-12-03T02:06:47.722Z",
+  "status": "ok"
+ },
+ "https://www.hellskitchencannabis.co/s/Greenleaf-Candy-Pop-COA.pdf": {
+  "at": "2026-12-03T02:06:51.554Z",
+  "status": "ok"
+ },
+ "https://www.hellskitchencannabis.co/s/Greenlead-Sour-Disco-COA.pdf": {
+  "at": "2026-12-03T02:06:55.458Z",
+  "status": "ok"
+ },
+ "https://www.hellskitchencannabis.co/s/Greenleaf-Cookie-Funk-PreRoll.pdf": {
+  "at": "2026-12-03T02:06:59.456Z",
+  "status": "ok"
+ },
+ "https://www.motherbud.com/uploads/b/7580a340-569c-11f0-836c-77811522dff8/2604RLI0425-2151%20-%20Grass%20Roots%20Wellness%20-%20MotherBud%20Future_OTU1MD.pdf": {
+  "at": "2026-12-03T02:07:04.322Z",
+  "status": "ok"
+ },
+ "https://www.motherbud.com/uploads/b/7580a340-569c-11f0-836c-77811522dff8/2604RLI0425-2152%20-%20Grass%20Roots%20Wellness%20-%20MotherBud%20Trop%20Zilla.pdf": {
+  "at": "2026-12-03T02:07:08.069Z",
+  "status": "ok"
+ },
+ "https://www.motherbud.com/uploads/b/7580a340-569c-11f0-836c-77811522dff8/2605RLI0522-2680%20-%20Grass%20Roots%20Wellness%20-%20Octane%205%20Pack%20Dog%20Walker%20motherbud.pdf": {
+  "at": "2026-12-03T02:07:12.001Z",
+  "status": "ok"
+ },
+ "https://www.motherbud.com/uploads/b/7580a340-569c-11f0-836c-77811522dff8/S26-01493%20Its%20Not%20Laced%201g%20Pre%20Roll%20Motherbud.pdf": {
+  "at": "2026-12-03T02:07:16.241Z",
+  "status": "ok"
+ },
+ "https://jennyloves.me/wp-content/uploads/2025/12/COA_2025-12-23_Jennys-J-1g-Pre-Roll-Pineapple-Express_JJ1G-PXP-120525.pdf": {
+  "at": "2026-12-03T02:09:22.879Z",
+  "status": "ok"
+ },
+ "https://jennyloves.me/wp-content/uploads/2025/12/COA_2025-12-12_1g-Posh-Puff-Vape_Bangerine_PP1G-BAN-091525.pdf": {
+  "at": "2026-12-03T02:09:26.609Z",
+  "status": "ok"
+ },
+ "https://jennyloves.me/wp-content/uploads/2025/12/COA_2025-12-12_1g-Posh-Puff-Vape_Cloudmaker_PP-1G-CLOUD-092625.pdf": {
+  "at": "2026-12-03T02:09:30.616Z",
+  "status": "ok"
+ },
+ "https://jennyloves.me/wp-content/uploads/2025/12/COA_2025-12-01_1g-Posh-PUff-Vape_Super-Sour-Diesel_PP1G-SOUR-111825.pdf": {
+  "at": "2026-12-03T02:09:34.577Z",
+  "status": "ok"
+ },
+ "https://juniperjill.com/wp-content/uploads/PPDjartest.pdf": {
+  "at": "2026-12-03T02:09:39.977Z",
+  "status": "ok"
+ },
+ "https://juniperjill.com/wp-content/uploads/ppddwtest.pdf": {
+  "at": "2026-12-03T02:09:43.952Z",
+  "status": "ok"
+ },
+ "https://juniperjill.com/wp-content/uploads/ppdprtest-1.pdf": {
+  "at": "2026-12-03T02:09:47.994Z",
+  "status": "suspect: repeated values"
+ },
+ "https://juniperjill.com/wp-content/uploads/FCdwtest.pdf": {
+  "at": "2026-12-03T02:09:51.924Z",
+  "status": "suspect: repeated values"
+ },
+ "https://leafologycannabiscompany.com/lab-testing/#read-coa": {
+  "at": "2026-12-03T02:10:06.130Z",
+  "status": "no-terpenes"
+ },
+ "https://lionsmaneinfusions.com/coa-lions-mane-infusions-flower-cap-junky-7g/": {
+  "at": "2026-12-03T02:10:13.404Z",
+  "status": "no-terpenes"
+ },
+ "https://lionsmaneinfusions.com/coa-lions-mane-infusions-flower-skunk-7g/": {
+  "at": "2026-12-03T02:10:17.408Z",
+  "status": "no-terpenes"
+ },
+ "https://assets.zyrosite.com/m2WBVj81MEF0Eb43/shmf0625-coa-emO9mU1UlOZ0PN55.pdf": {
+  "at": "2026-12-03T02:10:20.406Z",
+  "status": "no-terpenes"
+ },
+ "https://assets.zyrosite.com/m2WBVj81MEF0Eb43/iw-25-001-coa-hn6fWsK0TE1fYPNt.pdf": {
+  "at": "2026-12-03T02:10:24.364Z",
+  "status": "no-terpenes"
+ },
+ "https://assets.zyrosite.com/m2WBVj81MEF0Eb43/s26-01977-aio-purple-cream-vape-f26pc01-BLKYzfue2TAFlugK.pdf": {
+  "at": "2026-12-03T02:10:28.363Z",
+  "status": "ok"
+ },
+ "https://assets.zyrosite.com/m2WBVj81MEF0Eb43/s26-00691-fruity-pebbles-og-2g-aio-vape-s26-00491-4iI2luCuWjmMKKOl.pdf": {
+  "at": "2026-12-03T02:10:32.337Z",
+  "status": "ok"
+ },
+ "https://www.mbfarmcannabis.com/assets/products/Lab-Results/20260421-MIST-002-Black-Maple-Flower-3.5g.pdf": {
+  "at": "2026-12-03T02:11:40.342Z",
+  "status": "suspect: repeated values"
+ },
+ "https://www.mbfarmcannabis.com/assets/products/Lab-Results/20260204-MIST-003-Blue-Dream-Flower-3.5g.pdf": {
+  "at": "2026-12-03T02:11:44.295Z",
+  "status": "suspect: repeated values"
+ },
+ "https://www.mbfarmcannabis.com/assets/products/Lab-Results/20250124-MIST-001-Cherriez-Flower.pdf": {
+  "at": "2026-12-03T02:11:48.284Z",
+  "status": "ok"
+ },
+ "https://www.mbfarmcannabis.com/assets/products/Lab-Results/X250530_0001_3_5g_Grandpa_s_Stash_15552.pdf": {
+  "at": "2026-12-03T02:11:52.312Z",
+  "status": "no-terpenes"
+ },
+ "https://nanticoke.co/image/catalog/lab-results/All%20Gas%20.5g%20Preroll%20AG081009PR.pdf": {
+  "at": "2026-12-03T02:12:04.025Z",
+  "status": "no-terpenes"
+ },
+ "https://nanticoke.co/image/catalog/lab-results/All-Gas-.5g-Preroll-AG071514PR.pdf": {
+  "at": "2026-12-03T02:12:07.813Z",
+  "status": "ok"
+ },
+ "https://nanticoke.co/image/catalog/lab-results/2026/03/All_Gas_5g_Preroll_PF091113PR.pdf": {
+  "at": "2026-12-03T02:12:11.798Z",
+  "status": "ok"
+ },
+ "https://nanticoke.co/image/catalog/lab-results/2026/04/All%20Gas%20.5%20Gram%20Single%20Preroll%20PF120507PR.pdf": {
+  "at": "2026-12-03T02:12:15.780Z",
+  "status": "ok"
+ },
+ "https://proxtracts.com/wp-content/uploads/2026/09/COA_Funnel-Cake-14g-Whole-Flower_PX-F-PXG-0001_Compliance_AL60915003-001.pdf": {
+  "at": "2026-12-03T02:14:26.226Z",
+  "status": "ok"
+ },
+ "https://proxtracts.com/wp-content/uploads/2026/09/COA_Joints-1G-Sugar-Melons_PX-PR-J-0013_Compliance_AL60915003-002.pdf": {
+  "at": "2026-12-03T02:14:29.878Z",
+  "status": "ok"
+ },
+ "https://proxtracts.com/wp-content/uploads/2026/07/COA_Lil-Joints-Full-Court-10s-Air-Brunson_PX-PR-FC10-0002_Compliance_AL60708009-002.pdf": {
+  "at": "2026-12-03T02:14:33.845Z",
+  "status": "ok"
+ },
+ "https://proxtracts.com/wp-content/uploads/2026/07/COA_Lil-Joints-Full-Court-10s-Air-Daydream1_PX-PR-FC10-0001_Compliance_AL60708009-001.pdf": {
+  "at": "2026-12-03T02:14:37.843Z",
+  "status": "ok"
+ },
+ "https://pynns.com/wp-content/uploads/2025/08/20250507-CACF-008-Visual-Country-10Pk-.35g-Pre-Rolls-Indica_v2.pdf": {
+  "at": "2026-12-03T02:14:47.798Z",
+  "status": "suspect: repeated values"
+ },
+ "https://pynns.com/wp-content/uploads/2025/08/20250507-CACF-006-Visual-Country-10Pk-.35g-Pre-Rolls-Hybrid_v2.pdf": {
+  "at": "2026-12-03T02:14:51.936Z",
+  "status": "suspect: repeated values"
+ },
+ "https://pynns.com/wp-content/uploads/2025/08/20250717-CACF-012-Visual-County-Sativa.pdf": {
+  "at": "2026-12-03T02:14:55.906Z",
+  "status": "suspect: repeated values"
+ },
+ "https://pynns.com/wp-content/uploads/2025/11/20251104-CACF-002-Visual-Country-.3g-3-pack-Indica.pdf": {
+  "at": "2026-12-03T02:14:59.778Z",
+  "status": "suspect: repeated values"
+ },
+ "https://evlfarm.com/wp-content/uploads/Packed-Flower-Amnesia-Haze-3.5g.pdf": {
+  "at": "2026-12-03T02:16:17.530Z",
+  "status": "ok"
+ },
+ "https://evlfarm.com/wp-content/uploads/COA_Packed-Flower-Early-Frost-8g_014-508-1_Compliance_AL60820009-001.pdf": {
+  "at": "2026-12-03T02:16:21.696Z",
+  "status": "ok"
+ },
+ "https://evlfarm.com/wp-content/uploads/Packed-Flower-Early-Frost-3.5g.pdf": {
+  "at": "2026-12-03T02:16:25.444Z",
+  "status": "ok"
+ },
+ "https://evlfarm.com/wp-content/uploads/Gummy-Lemon-Juniper.pdf": {
+  "at": "2026-12-03T02:16:29.461Z",
+  "status": "ok"
+ },
+ "https://www.snowbeltcannabis.com/wp-content/uploads/2025/12/2511RLI1180-4544-Snowbelt-Cannabis-Kush-Mintz-2pk-0.5g-Preroll.pdf": {
+  "at": "2026-12-03T02:17:36.869Z",
+  "status": "ok"
+ },
+ "https://www.snowbeltcannabis.com/wp-content/uploads/2025/12/2511RLI1180-4545-Snowbelt-Cannabis-Out-Cold-100mg-Gummies.pdf": {
+  "at": "2026-12-03T02:17:40.180Z",
+  "status": "ok"
+ },
+ "https://www.snowbeltcannabis.com/wp-content/uploads/2025/11/10-22-25-DRS-2510RLI0962-3626-Snowbelt-Cannabis-Fruity-Pebbles.pdf": {
+  "at": "2026-12-03T02:17:44.141Z",
+  "status": "ok"
+ },
+ "https://www.snowbeltcannabis.com/wp-content/uploads/2025/11/10-22-25-DRS-2510RLI0962-3625-Snowbelt-Cannabis-Hindu-Kush.pdf": {
+  "at": "2026-12-03T02:17:48.136Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/63e3f432b7a981e05dc081c7/6971ad7061e7c7617d4cf2d0_Trop%20Cookies%20.5g%20Pre-Rolls%205pk%20Lab%20Result%201.19.26.pdf": {
+  "at": "2026-12-03T02:17:49.521Z",
+  "status": "suspect: repeated values"
+ },
+ "https://cdn.prod.website-files.com/63e3f432b7a981e05dc081c7/65a047732774045b4981c081_Sugarhouse%20Farms%20Lab%20Result%20-%202g%20Blunt%20-%20Pink%20Runtz.pdf": {
+  "at": "2026-12-03T02:17:53.571Z",
+  "status": "ok"
+ },
+ "https://cdn.prod.website-files.com/63e3f432b7a981e05dc081c7/6971ad7067e297d581d3174e_Pink%20Runtz%201g%20Pre-Roll%20Lab%20Result%201.19.26.pdf": {
+  "at": "2026-12-03T02:17:57.483Z",
+  "status": "suspect: repeated values"
+ },
+ "https://cdn.prod.website-files.com/63e3f432b7a981e05dc081c7/65a047b2a71fca7573e9dd8f_Sugarhouse%20Farms%20Lab%20Result%20-%201g%20Pre%20Roll%20-%20BlueBerry%20Muffin%20.pdf": {
+  "at": "2026-12-03T02:18:01.528Z",
+  "status": "ok"
+ },
+ "https://cdn.shopify.com/s/files/1/0636/1992/4216/files/Chocolate_Bar_Lab_Results.pdf?v=1776131924": {
+  "at": "2026-12-03T02:18:10.123Z",
+  "status": "suspect: total terpenes out of range"
+ },
+ "https://cdn.shopify.com/s/files/1/0636/1992/4216/files/Bon_Bon_Lab_Tests.pdf?v=1776131924": {
+  "at": "2026-12-03T02:18:14.049Z",
+  "status": "suspect: total terpenes out of range"
+ },
+ "https://cdn.shopify.com/s/files/1/0636/1992/4216/files/Relax_and_Unwind_Gummies_Lab_Tests.pdf?v=1776131924": {
+  "at": "2026-12-03T02:18:17.951Z",
+  "status": "suspect: total terpenes out of range"
+ },
+ "https://cdn.shopify.com/s/files/1/0636/1992/4216/files/15448.1.pdf?v=1776366360": {
+  "at": "2026-12-03T02:18:22.070Z",
+  "status": "suspect: total terpenes out of range"
+ },
+ "https://cdn.shopify.com/s/files/1/0990/0480/9397/files/Eagle_Scout_3.5g_ES-1-35.pdf?v=1781829762": {
+  "at": "2026-12-03T02:18:29.507Z",
+  "status": "ok"
+ },
+ "https://cdn.shopify.com/s/files/1/0990/0480/9397/files/Eagle_Scout_28g_ES-1-28.pdf?v=1781829761": {
+  "at": "2026-12-03T02:18:33.408Z",
+  "status": "no-terpenes"
+ },
+ "https://cdn.shopify.com/s/files/1/0990/0480/9397/files/Jelly_Pie_3.5g_JP-1-35.pdf?v=1781829762": {
+  "at": "2026-12-03T02:18:37.423Z",
+  "status": "ok"
+ },
+ "https://cdn.shopify.com/s/files/1/0990/0480/9397/files/Jelly_Pie_28g_JP-1-28.pdf?v=1781829762": {
+  "at": "2026-12-03T02:18:41.425Z",
+  "status": "ok"
+ },
+ "https://turn-flavors.s3.us-west-2.amazonaws.com/COAs/CA240903-038-130+-+Turn+-+Gone+Bananas.pdf": {
+  "at": "2026-12-03T02:18:45.839Z",
+  "status": "no-terpenes"
+ },
+ "https://turn-flavors.s3.us-west-2.amazonaws.com/COAs/CA240903-038-131+-+Turn+-+Lemonade+Stand.pdf": {
+  "at": "2026-12-03T02:18:49.662Z",
+  "status": "no-terpenes"
+ },
+ "https://turn-flavors.s3.us-west-2.amazonaws.com/COAs/CA240903-038-132+-+Turn+-+Strawberry+Haze.pdf": {
+  "at": "2026-12-03T02:18:53.448Z",
+  "status": "no-terpenes"
+ },
+ "https://turn-flavors.s3.us-west-2.amazonaws.com/COAs/CA240903-038-133+-+Turn+-+Unicorn+Party.pdf": {
+  "at": "2026-12-03T02:18:57.398Z",
+  "status": "no-terpenes"
+ },
+ "https://www.zizzlecbd.com/wp-content/uploads/2106CH0038.0194-MMJ-Capital-Investment-Group-Red-Bordeaux-Flower.pdf.pdf": {
+  "at": "2026-12-03T02:21:08.439Z",
+  "status": "no-terpenes"
+ }
+}
