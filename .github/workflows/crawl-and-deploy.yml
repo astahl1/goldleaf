@@ -20,6 +20,10 @@ on:
         description: "Skip the licensee directory refresh"
         type: boolean
         default: false
+      skip_stores:
+        description: "Skip the dispensary map and where-to-buy refresh"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["site/**", "crawler/**", ".github/workflows/**"]
@@ -50,6 +54,10 @@ jobs:
       - name: Refresh licensee directory and find COA pages
         if: github.event.inputs.skip_directory != 'true'
         run: npm run directory
+      - name: Refresh dispensary locations and brand where-to-buy pages
+        if: github.event.inputs.skip_stores != 'true'
+        continue-on-error: true
+        run: npm run stores
       - name: Crawl brand COA pages
         env:
           ONLY_SOURCE: ${{ github.event.inputs.only_source }}
@@ -67,7 +75,7 @@ jobs:
         run: |
           git config user.name "gold-leaf-crawler"
           git config user.email "actions@users.noreply.github.com"
-          git add site/data/products.json site/data/companies.json site/data/sources.json crawler/cache.json
+          git add site/data/products.json site/data/companies.json site/data/sources.json site/data/stores.json crawler/cache.json crawler/geocache.json
           git diff --cached --quiet && exit 0
           git commit -m "Update COA library $(date -u +%F)"
           for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 5; done
