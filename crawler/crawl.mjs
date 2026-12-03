@@ -65,7 +65,7 @@ async function discover(page, src) {
     const seen = new Set(), out = [];
     for (const a of document.querySelectorAll('a[href]')) {
       const href = a.href; if (!re.test(href) || seen.has(href) || href === location.href) continue;
-      if (!/confidentlims|labware|\.pdf/i.test(href) && !/certificate|coa/i.test(a.textContent)) continue;
+      if (!linkPattern && !/confidentlims|labware|\.pdf/i.test(href) && !/certificate|coa/i.test(a.textContent)) continue;
       seen.add(href);
       // product label: nearest preceding heading or the card's text
       let el = a, label = '';

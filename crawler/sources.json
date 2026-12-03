@@ -4,5 +4,12 @@
     "license": "OCM-MICR-24-000012",
     "url": "https://sunwalkerfarms.com/coa/",
     "notes": "Links to Confident LIMS (DRS Testing) and LabWare (Keystone State Testing) viewers"
+  },
+  {
+    "brand": "Magical Weeds",
+    "license": "OCM-MICR-25-000229",
+    "url": "https://magicalweeds.com/lab-results",
+    "linkPattern": "\\.pdf($|\\?)|mcrlabs|confidentlims|labware\\.cloud|drive\\.google|/coa|certificate",
+    "notes": "Brand of the first sample COA (MCR Labs). Page layout not yet inspected."
   }
 ]
