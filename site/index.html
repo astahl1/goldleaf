@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="New York cannabis products checked against their lab certificates of analysis.">
-<style>html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}img{max-width:100%}</style>
+<style>html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}img{max-width:100%}.leaflet-container{font:inherit;background:var(--panel)}
+.leaflet-popup-content{margin:12px 14px;min-width:200px}.popup .badge{white-space:normal}
+</style>
 </head>
 <body>
 <title>Gold Leaf Standard</title>
@@ -113,6 +115,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <nav id="nav">
       <a href="#library" data-r="library">Library</a>
       <a href="#scan" data-r="scan">Scan a product</a>
+      <a href="#stores" data-r="stores">Where to buy</a>
       <a href="#directory" data-r="directory">NY companies</a>
       <a href="#sources" data-r="sources">Sources</a>
       <a href="#me" data-r="me">My terpenes</a>
@@ -124,6 +127,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 </header>
 <main class="gut"><div class="wrap" id="view"><p class="muted">Loading the product library…</p></div></main>
 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="local-store.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -667,6 +672,10 @@ function viewProduct(id){
     ${Object.keys(a.eff).length?`<div class="chips" style="margin-top:12px">${Object.entries(a.eff).sort((x,y)=>y[1]-x[1]).map(([f,n])=>`<span class="badge">${esc(f)} · ${n}</span>`).join('')}</div>`:''}</div></div>`
     : `<p class="muted">No reports yet. <a href="#report-${encodeURIComponent(p.id)}">Be the first to report how it worked for you.</a></p>`}
   </section>
+  <section class="panel" style="margin-top:24px">
+    <div class="row" style="justify-content:space-between"><h3>Where to buy</h3><a class="small" href="#stores">All dispensaries</a></div>
+    <div id="wtb">${whereToBuy(p)}</div>
+  </section>
   <section style="margin-top:24px"><h3>Lab record</h3>
     <dl class="facts" style="margin-top:10px">
       <dt>Testing lab</dt><dd>${esc(p.lab||'—')} ${p.labPermit?'('+esc(p.labPermit)+')':''}</dd>
@@ -907,16 +916,130 @@ function viewDirectory(){
   V.querySelectorAll('[data-brand]').forEach(a => a.onclick = () => { libQ = a.dataset.brand });
 }
 
+// ---------- Where to buy ----------
+let stores = null, storesP = null, stBrand = '', stAll = false, stLoc = null, stMap = null, stLayer = null, stMsg = '';
+try { stLoc = JSON.parse(localStorage.getItem('gl-loc')) } catch {}
+function loadStores(){
+  return storesP ||= fetch('data/stores.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : {stores:[]}).catch(() => ({stores:[]}))
+    .then(d => { stores = d; return d });
+}
+const miles = (a, b) => { const R = 3958.8, r = x => x*Math.PI/180, dLa = r(b.lat-a.lat), dLo = r(b.lng-a.lng);
+  const h = Math.sin(dLa/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)) };
+const isOpen = s => /^operational/i.test(s.operational||'');
+const brandKey = p => p.licensee || '';
+// stores that list a product's brand (by its license, or by name when the license is missing)
+function storesForBrand(lic, name){
+  const n = String(name||'').toLowerCase();
+  return (stores?.stores||[]).filter(s => s.brands.some(b => (lic && b.license === lic) || (n && b.brand.toLowerCase() === n)));
+}
+function setLoc(l){ stLoc = l; try { localStorage.setItem('gl-loc', JSON.stringify(l)) } catch {} }
+async function findPlace(q){
+  q = q.trim(); if (!q) return null;
+  if (/^\d{5}$/.test(q)) { // a ZIP we already have stores in: no lookup needed
+    const z = (stores?.stores||[]).filter(s => s.zip === q && s.lat);
+    if (z.length) return { lat: z.reduce((t,s)=>t+s.lat,0)/z.length, lng: z.reduce((t,s)=>t+s.lng,0)/z.length, label: 'ZIP ' + q };
+  }
+  const qq = /\b(ny|new york)\b/i.test(q) ? q : q + ', New York';
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=us&limit=1&q=' + encodeURIComponent(qq));
+  const d = r.ok ? await r.json() : [];
+  return d[0] ? { lat: +d[0].lat, lng: +d[0].lon, label: q } : null;
+}
+function storeCard(s){
+  const d = stLoc && s.lat ? miles(stLoc, s) : null;
+  const dir = s.lat ? `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.address,s.city,'NY',s.zip].join(' '))}`;
+  const web = /^https?:\/\//.test(s.website||'') ? s.website : (s.website && /\./.test(s.website) ? 'https://' + s.website : '');
+  return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><b>${esc(s.name)}</b>${d!=null?`<span class="badge">${d<10?d.toFixed(1):Math.round(d)} mi</span>`:''}</div>
+    <div class="small muted">${esc([s.address, s.city].filter(Boolean).join(', '))} ${esc(s.zip)}</div>
+    ${s.brands.length?`<div class="small" style="margin-top:8px">Carries ${s.brands.map(b=>`<a href="${esc(b.page)}" rel="noopener" title="Listed on ${esc(b.brand)}’s where-to-buy page, checked ${esc(b.seen)}">${esc(b.brand)}</a>`).join(', ')}</div>`:''}
+    <div class="row small" style="margin-top:10px;gap:8px"><a class="badge ok" href="${esc(dir)}" rel="noopener" target="_blank">Directions</a>${web?`<a class="badge" href="${esc(web)}" rel="noopener" target="_blank">Website</a>`:''}${isOpen(s)?'':'<span class="badge warn">Not open yet</span>'}${s.hours?`<span class="badge" title="${esc(s.hours)}">Hours listed</span>`:''}</div></div>`;
+}
+function viewStores(lic){
+  if (lic !== undefined) stBrand = lic;
+  if (!stores) { V.innerHTML = '<p class="muted">Loading dispensary locations…</p>'; loadStores().then(() => { if (/^#stores/.test(location.hash)) viewStores() }); return }
+  const all = stores.stores || [];
+  const brands = [...new Map(all.flatMap(s => s.brands).map(b => [b.license, b.brand])).entries()].sort((a,b) => a[1].localeCompare(b[1]));
+  if (stBrand && !brands.some(([l]) => l === stBrand)) { const pr = Object.values(products).find(p => p.licensee === stBrand); if (pr) brands.unshift([stBrand, pr.brand]) }
+  const nOpen = all.filter(isOpen).length, nMap = all.filter(s => s.lat).length;
+  V.innerHTML = `
+  <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:12px">
+    <div><h2>Where to buy</h2><p class="muted small" style="margin:4px 0 0">${nOpen.toLocaleString()} open licensed dispensaries in New York · ${brands.length} brand${brands.length===1?'':'s'} matched to stores so far</p></div>
+  </div>
+  ${all.length ? '' : '<div class="empty" style="margin-bottom:16px">Store locations haven’t been loaded yet. They fill in after the next nightly update.</div>'}
+  <form id="sf" class="row" style="gap:8px;flex-wrap:nowrap"><input id="sq" type="search" placeholder="ZIP, town or address" value="${esc(stLoc?.label && stLoc.label !== 'My location' ? stLoc.label.replace(/^ZIP /,'') : '')}" style="flex:1"><button class="btn">Search</button></form>
+  <div class="row" style="margin:12px 0;gap:10px">
+    <button class="btn ghost" id="sme" type="button">Use my location</button>
+    <select id="sb" style="width:auto;max-width:100%"><option value="">Any brand</option>${brands.map(([l,n])=>`<option value="${esc(l)}" ${l===stBrand?'selected':''}>Carries ${esc(n)}</option>`).join('')}</select>
+    <label class="row" style="gap:8px"><input type="checkbox" id="sa" ${stAll?'checked':''} style="width:20px;height:20px"> Include stores not open yet</label>
+  </div>
+  <p class="small muted" id="smsg">${esc(stMsg)}</p>
+  <div id="smap" style="height:min(60vh,460px);border-radius:14px;border:1px solid var(--line);margin:8px 0 18px;z-index:0"></div>
+  <div id="slist"></div>
+  <p class="note" style="margin-top:24px">Store locations come from the NY Office of Cannabis Management’s license list (data.ny.gov), placed on the map with the US Census geocoder. “Carries” links come from each brand’s own where-to-buy page and mean the store has stocked that brand, not that a particular product is on the shelf today. Live dispensary menus are a later step.</p>`;
+  $('#sf').onsubmit = async e => { e.preventDefault(); const q = $('#sq').value; stMsg = 'Looking up ' + q + '…'; $('#smsg').textContent = stMsg;
+    try { const l = await findPlace(q); if (l) { setLoc(l); stMsg = '' } else stMsg = 'Couldn’t find that place. Try a ZIP code.' } catch { stMsg = 'The place search isn’t reachable right now. Try a ZIP code.' }
+    drawStores(true) };
+  $('#sme').onclick = () => { if (!navigator.geolocation) { stMsg = 'Your browser can’t share its location.'; drawStores(); return }
+    $('#smsg').textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(p => { setLoc({lat:p.coords.latitude, lng:p.coords.longitude, label:'My location'}); stMsg = ''; drawStores(true) },
+      () => { stMsg = 'Location wasn’t shared. Type a ZIP code instead.'; drawStores() }, {timeout:10000, maximumAge:600000}) };
+  $('#sb').onchange = e => { stBrand = e.target.value; history.replaceState(null, '', stBrand ? '#stores-' + encodeURIComponent(stBrand) : '#stores'); drawStores(true) };
+  $('#sa').onchange = e => { stAll = e.target.checked; drawStores() };
+  stMap = null;
+  if (window.L) {
+    stMap = L.map('smap', {scrollWheelZoom:false}).setView([42.9, -75.5], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(stMap);
+    stLayer = L.layerGroup().addTo(stMap);
+  } else $('#smap').outerHTML = '<p class="small muted">The map couldn’t load. The list below still works.</p>';
+  drawStores(true);
+}
+function drawStores(fit){
+  const all = stores?.stores || [];
+  let list = all.filter(s => (stAll || isOpen(s)) && (!stBrand || s.brands.some(b => b.license === stBrand)));
+  if (stLoc) list = list.map(s => [s, s.lat ? miles(stLoc, s) : 1e9]).sort((a,b) => a[1]-b[1]).map(x => x[0]);
+  const m = $('#smsg'); if (m) m.textContent = stMsg;
+  const css = getComputedStyle(document.documentElement), leaf = css.getPropertyValue('--leaf2').trim() || '#165a43', gold = '#d4a73a';
+  if (stMap) {
+    stLayer.clearLayers();
+    const pts = [];
+    for (const s of list) if (s.lat) {
+      const hit = stBrand || s.brands.length;
+      L.circleMarker([s.lat, s.lng], {radius: hit ? 8 : 6, color: '#0e3b2c', weight: 1, fillColor: hit ? gold : (isOpen(s) ? leaf : '#9aa59f'), fillOpacity: .9})
+        .bindPopup(storeCard(s).replace('class="card"', 'class="popup"')).addTo(stLayer);
+      pts.push([s.lat, s.lng]);
+    }
+    if (stLoc) L.circleMarker([stLoc.lat, stLoc.lng], {radius: 9, color: '#fff', weight: 3, fillColor: '#2a6df4', fillOpacity: 1}).bindTooltip(esc(stLoc.label||'You')).addTo(stLayer);
+    if (fit) {
+      if (stLoc) { const near = list.filter(s => s.lat).slice(0, 8).map(s => [s.lat, s.lng]); stMap.fitBounds([[stLoc.lat, stLoc.lng], ...near], {padding:[30,30], maxZoom:14}) }
+      else if (pts.length && stBrand) stMap.fitBounds(pts, {padding:[30,30], maxZoom:13});
+    }
+  }
+  const shown = list.slice(0, stLoc ? 30 : 60);
+  $('#slist').innerHTML = list.length ? `<h3 style="margin-bottom:10px">${stLoc ? 'Nearest to ' + esc(stLoc.label||'you') : 'Stores'} <span class="muted small">${list.length.toLocaleString()} match${list.length===1?'':'es'}${list.length>shown.length?` · showing ${shown.length}`:''}</span></h3><div class="cards">${shown.map(storeCard).join('')}</div>`
+    : `<div class="empty">${stBrand ? 'No stores found for this brand yet. Brands that publish a where-to-buy page are added as the nightly crawler reaches them.' : 'No stores match.'}</div>`;
+}
+function whereToBuy(p){
+  if (!stores) { loadStores().then(() => { const el = $('#wtb'); if (el) el.innerHTML = whereToBuy(p) }); return '<p class="small muted">Checking stores…</p>' }
+  const lic = brandKey(p), list = storesForBrand(lic, p.brand).filter(isOpen);
+  if (stLoc) list.sort((a,b) => (a.lat?miles(stLoc,a):1e9) - (b.lat?miles(stLoc,b):1e9));
+  const link = `#stores-${encodeURIComponent(list[0]?.brands.find(b => b.license === lic || b.brand.toLowerCase() === String(p.brand).toLowerCase())?.license || lic)}`;
+  if (!list.length) return `<p class="small muted" style="margin:8px 0 0">We haven’t found stores that list ${esc(p.brand||'this brand')} yet. <a href="#stores">Find dispensaries near you</a>.</p>`;
+  return `<p class="small" style="margin:8px 0 12px">${list.length} open dispensar${list.length===1?'y lists':'ies list'} ${esc(p.brand)} on the brand’s where-to-buy page${stLoc?`. Nearest to ${esc(stLoc.label||'you')}:`:'.'}</p>
+    ${stLoc ? `<div class="cards">${list.slice(0,3).map(storeCard).join('')}</div>` : ''}
+    <p style="margin:12px 0 0"><a class="btn ghost" href="${link}">See them on the map</a></p>
+    <p class="small muted" style="margin:10px 0 0">This means the store stocks the brand, not that this batch is on the shelf today.</p>`;
+}
+
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)) || 'library';
-  const top = h.startsWith('p-') || h.startsWith('report-') || h.startsWith('t-') ? 'library' : h;
+  const top = h.startsWith('p-') || h.startsWith('report-') || h.startsWith('t-') ? 'library' : h.startsWith('stores') ? 'stores' : h;
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === top));
   if (h.startsWith('t-')) viewTerp(h.slice(2));
   else if (h.startsWith('p-')) viewProduct(h.slice(2));
   else if (h.startsWith('report-')) viewReport(h.slice(7));
+  else if (h.startsWith('stores')) viewStores(h.startsWith('stores-') ? h.slice(7) : undefined);
   else ({scan:viewScan, me:viewMe, add:viewAdd, about:viewAbout, research:viewResearch, directory:viewDirectory, sources:viewSources}[h] || viewLibrary)();
 }
-let rt = 0; const rerender = () => { if (/^#(report-|add|scan|directory|sources)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
+let rt = 0; const rerender = () => { if (/^#(report-|add|scan|directory|sources|stores)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
 addEventListener('hashchange', () => { route(); scrollTo(0,0) });
 route();
 
