@@ -94,6 +94,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9}
 .sealbig{width:120px;height:120px;flex:none}
 @media(max-width:600px){.bar{grid-template-columns:minmax(0,7.6em) minmax(0,1fr) 3.8em}table{font-size:13px}th,td{padding:6px 4px}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
 </style>
 
 <header class="gut">
@@ -107,6 +108,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <a href="#library" data-r="library">Library</a>
       <a href="#scan" data-r="scan">Scan a product</a>
       <a href="#directory" data-r="directory">NY companies</a>
+      <a href="#sources" data-r="sources">Sources</a>
       <a href="#me" data-r="me">My terpenes</a>
       <a href="#add" data-r="add">Add a COA</a>
       <a href="#about" data-r="about">How it works</a>
@@ -601,6 +603,32 @@ function viewAbout(){
 }
 
 
+let sources = null;
+const SRC_STATUS = {ok:'', 'no-coa-links':'No COA links found yet', unreachable:'Site couldn’t be reached', 'robots-disallowed':'Site asks crawlers not to visit'};
+function viewSources(){
+  if (!sources) {
+    V.innerHTML = '<p class="muted">Loading sources…</p>';
+    fetch('data/sources.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => []).then(d => { sources = d; if (/^#sources/.test(location.hash)) viewSources() });
+    return;
+  }
+  const n = Object.values(products).filter(p => p.sourcePage).length;
+  const fmt = d => { try { return new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) } catch { return '' } };
+  V.innerHTML = `
+  <h2>Where our COA data comes from</h2>
+  <p class="muted" style="max-width:68ch;margin:6px 0 18px">Every product in the library comes from a certificate of analysis that a licensed company posts on its own website, or from a lab PDF added by hand. These are the company pages we read each night.</p>
+  ${sources.length ? `<div class="scroll"><table class="stack">
+    <thead><tr><th>Company</th><th>Website</th><th>COA page</th><th style="text-align:right">COAs found</th><th style="text-align:right">In library</th><th>Last checked</th></tr></thead>
+    <tbody>${sources.map(s => { const web = /^https:\/\//.test(s.website||'') ? s.website : ''; const coa = /^https:\/\//.test(s.coaPage||'') ? s.coaPage : '';
+      return `<tr><td data-l="Company"><b>${esc(s.brand)}</b>${s.auto?'<div class="small muted">Found automatically</div>':''}${SRC_STATUS[s.status]?`<div class="small" style="color:var(--bad)">${SRC_STATUS[s.status]}</div>`:''}</td>
+      <td data-l="Website">${web?`<a href="${esc(web)}" rel="noopener">${esc(web.replace(/^https:\/\/(www\.)?/,''))}</a>`:'—'}</td>
+      <td data-l="COA page">${coa?`<a href="${esc(coa)}" rel="noopener">Open</a>`:'—'}</td>
+      <td data-l="COAs found" class="n">${s.coasFound ?? s.links ?? 0}</td>
+      <td data-l="In library" class="n">${s.products ?? 0}</td>
+      <td data-l="Last checked">${esc(fmt(s.checkedAt))}</td></tr>` }).join('')}</tbody></table></div>`
+  : '<div class="empty">The source list appears after the next nightly crawl.</div>'}
+  <p class="small muted" style="margin-top:16px">${n} product${n===1?'':'s'} in the library came from these pages. “In library” counts COAs whose terpene panel could be read. Know a company page we’re missing? Tell us and we’ll add it.</p>`;
+}
+
 let companies = null, dirQ = '', dirR = '', dirT = '', dirCoa = false;
 const typeShort = t => String(t||'').replace(/^Adult-Use\s*/i,'').replace(/\s*License$/i,'') || 'Licensee';
 function viewDirectory(){
@@ -649,9 +677,9 @@ function route(){
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === top));
   if (h.startsWith('p-')) viewProduct(h.slice(2));
   else if (h.startsWith('report-')) viewReport(h.slice(7));
-  else ({scan:viewScan, me:viewMe, add:viewAdd, about:viewAbout, directory:viewDirectory}[h] || viewLibrary)();
+  else ({scan:viewScan, me:viewMe, add:viewAdd, about:viewAbout, directory:viewDirectory, sources:viewSources}[h] || viewLibrary)();
 }
-let rt = 0; const rerender = () => { if (/^#(report-|add|scan|directory)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
+let rt = 0; const rerender = () => { if (/^#(report-|add|scan|directory|sources)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
 addEventListener('hashchange', () => { route(); scrollTo(0,0) });
 route();
 

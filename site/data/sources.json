@@ -1,0 +1,35 @@
+[
+ {
+  "brand": "Gage Farms",
+  "license": "",
+  "coaPage": "https://www.gagefarmsny.com/s-projects-basic",
+  "website": "https://www.gagefarmsny.com",
+  "auto": false,
+  "status": "",
+  "links": 0,
+  "products": 0,
+  "coasFound": 0
+ },
+ {
+  "brand": "Magical Weeds",
+  "license": "OCM-MICR-25-000229",
+  "coaPage": "https://magicalweeds.com/lab-results",
+  "website": "https://magicalweeds.com",
+  "auto": false,
+  "status": "",
+  "links": 0,
+  "products": 0,
+  "coasFound": 0
+ },
+ {
+  "brand": "Sunwalker Farms",
+  "license": "OCM-MICR-24-000012",
+  "coaPage": "https://sunwalkerfarms.com/coa/",
+  "website": "https://sunwalkerfarms.com",
+  "auto": false,
+  "status": "",
+  "links": 0,
+  "products": 0,
+  "coasFound": 0
+ }
+]

@@ -11,5 +11,11 @@
     "url": "https://magicalweeds.com/lab-results",
     "linkPattern": "\\.pdf($|\\?)|mcrlabs|confidentlims|labware\\.cloud|drive\\.google|/coa|certificate",
     "notes": "Brand of the first sample COA (MCR Labs). Page layout not yet inspected."
+  },
+  {
+    "brand": "Gage Farms",
+    "url": "https://www.gagefarmsny.com/s-projects-basic",
+    "linkPattern": "\\.pdf($|\\?)|mcrlabs|confidentlims|labware\\.cloud|drive\\.google|/coa|certificate|lab|result|static\\.wixstatic|ugd/",
+    "notes": "Added at owner's request 2026-12-03. Looks like a Wix site (s-projects-basic); COAs may be Wix-hosted PDFs (ugd/...pdf)."
   }
 ]

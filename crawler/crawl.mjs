@@ -156,10 +156,14 @@ async function main() {
   const ctx = await browser.newContext({ userAgent: UA + ' Chrome/124' });
   const page = await ctx.newPage();
   const log = [];
+  const srcStats = [];
   for (const src of sources) {
-    if (!(await allowed(src.url))) { log.push(`skip ${src.url}: robots.txt`); continue }
+    const st = { brand: src.brand, license: src.license || '', coaPage: src.url, website: new URL(src.url).origin, auto: !!src.auto, checkedAt: new Date().toISOString(), status: 'ok', links: 0 };
+    srcStats.push(st);
+    if (!(await allowed(src.url))) { st.status = 'robots-disallowed'; log.push(`skip ${src.url}: robots.txt`); continue }
     let items = [];
-    try { items = (await discover(page, src)).slice(0, MAX_PER_SOURCE) } catch (e) { log.push(`discover failed ${src.url}: ${e.message}`); continue }
+    try { items = (await discover(page, src)).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
+    st.links = items.length; if (!items.length) st.status = 'no-coa-links';
     log.push(`${src.brand}: ${items.length} COA links`);
     for (const item of items) {
       if (cache[item.url]?.status === 'ok' && byUrl.has(item.url)) continue;   // already read
@@ -177,6 +181,13 @@ async function main() {
   await browser.close();
   const all = [...keep, ...byUrl.values()].sort((a, b) => String(a.productName).localeCompare(b.productName));
   await fs.writeFile(OUT, JSON.stringify(all, null, 1));
+  // sources.json: every company page crawled, for the site's Sources tab
+  const SRC_OUT = process.env.SOURCES_OUT || path.join(ROOT, 'site/data/sources.json');
+  const prevSrc = ONLY ? await readJson(SRC_OUT, []) : [];
+  const srcList = [...prevSrc.filter(p => !srcStats.some(s => s.coaPage === p.coaPage)), ...srcStats].map(s => ({ ...s,
+    products: all.filter(p => p.sourcePage === s.coaPage && p.status !== 'no-terpenes').length,
+    coasFound: all.filter(p => p.sourcePage === s.coaPage).length }));
+  await fs.writeFile(SRC_OUT, JSON.stringify(srcList.sort((a, b) => a.brand.localeCompare(b.brand)), null, 1));
   await fs.writeFile(CACHE, JSON.stringify(cache, null, 1));
   console.log(log.join('\n'));
   console.log(`\n${all.length} products, ${all.filter(p => p.status !== 'no-terpenes').length} with terpene data`);
