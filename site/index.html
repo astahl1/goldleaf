@@ -555,7 +555,9 @@ function fingerprint(p, adv){
 }
 
 // ---------- views ----------
-let libQ = '', libT = '', libC = '', libMin = 0, libMax = 0, libHas = [], libMode = 'all', libMore = false;
+// a [min,max] filter where 0 means 'any'; once set, products with no value are left out
+const inRange = (v, [lo, hi]) => (!lo && !hi) || (v != null && v !== '' && (!lo || +v >= lo) && (!hi || +v <= hi));
+let libQ = '', libT = '', libC = '', libMin = 0, libMax = 0, rng = { thc: [0, 0], cbd: [0, 0] }, libHas = [], libMode = 'all', libMore = false;
 function viewLibrary(){
   const list = Object.values(products);
   const tops = {}; list.forEach(p => { const t = ranked(p)[0]; if (t) tops[t[0]] = 1 });
@@ -566,12 +568,20 @@ function viewLibrary(){
     const has = k => (p.terpenes||{})[k] > 0;
     return (!q || hay.includes(q)) && (!libT || (ranked(p)[0]||[])[0] === libT)
       && (!libMin || tt >= libMin) && (!libMax || tt <= libMax)
+      && inRange(p.totalTHC, rng.thc) && inRange(p.totalCBD, rng.cbd)
       && (!libHas.length || (libMode === 'all' ? libHas.every(has) : libHas.some(has)));
   });
   const allTerps = TERPS.map(t => t[0]).filter(k => list.some(p => (p.terpenes||{})[k] > 0));
   const maxTT = Math.ceil(Math.max(1, ...list.map(p => +p.totalTerpenes || 0).filter(x => x < 15)) * 2) / 2;
   const brandSum = libHas.length ? Object.entries(items.reduce((m,p) => (m[p.brand||'Unknown brand'] = (m[p.brand||'Unknown brand']||0) + 1, m), {})).sort((a,b) => b[1]-a[1]) : [];
-  const nMore = (libMin?1:0) + (libMax?1:0) + libHas.length;
+  const nMore = (libMin?1:0) + (libMax?1:0) + libHas.length + ['thc','cbd'].reduce((a,k) => a + (rng[k][0]?1:0) + (rng[k][1]?1:0), 0);
+  const top = (k, cap) => Math.ceil(Math.max(1, ...list.map(p => +p[k] || 0).filter(x => x <= cap)));
+  const RMAX = { thc: top('totalTHC', 100), cbd: top('totalCBD', 100) };
+  const rangeBox = (k, label, step) => `<div style="font-weight:600;margin:16px 0 6px">${label}</div>
+      <div class="row" style="gap:16px">
+        <label style="flex:1 1 220px">At least <b id="${k}minv">${rng[k][0]?rng[k][0]+'%':'any'}</b><input type="range" id="${k}min" min="0" max="${RMAX[k]}" step="${step}" value="${rng[k][0]}" style="padding:0;border:0"></label>
+        <label style="flex:1 1 220px">At most <b id="${k}maxv">${rng[k][1]?rng[k][1]+'%':'any'}</b><input type="range" id="${k}max" min="0" max="${RMAX[k]}" step="${step}" value="${rng[k][1]||RMAX[k]}" style="padding:0;border:0"></label>
+      </div>`;
   const rsc = (p,c) => (researchFor(p).find(o => o.c === c) || {score:0}).score;
   if (libC) {
     items = items.filter(p => rsc(p,libC) > 0 || agg(p.id).c[libC]);
@@ -599,6 +609,9 @@ function viewLibrary(){
         <label style="flex:1 1 220px">At least <b id="minv">${libMin?libMin.toFixed(1)+'%':'any'}</b><input type="range" id="tmin" min="0" max="${maxTT}" step="0.1" value="${libMin}" style="padding:0;border:0"></label>
         <label style="flex:1 1 220px">At most <b id="maxv">${libMax?libMax.toFixed(1)+'%':'any'}</b><input type="range" id="tmax" min="0" max="${maxTT}" step="0.1" value="${libMax||maxTT}" style="padding:0;border:0"></label>
       </div>
+      ${rangeBox('thc', 'Total THC', 0.5)}
+      ${rangeBox('cbd', 'Total CBD', 0.1)}
+      ${(rng.thc[0]||rng.thc[1]||rng.cbd[0]||rng.cbd[1]) ? '<p class="small muted" style="margin:6px 0 0">Products whose COA we couldn’t read a THC or CBD value from are hidden while these are set. ND (none detected) counts as 0%.</p>' : ''}
       <div class="row" style="justify-content:space-between;margin:16px 0 6px"><div style="font-weight:600">Contains these terpenes</div>
         <div class="chips"><button type="button" class="chip ${libMode==='all'?'on':''}" data-mode="all">All selected</button><button type="button" class="chip ${libMode==='any'?'on':''}" data-mode="any">Any selected</button></div></div>
       <div class="chips" id="hchips">${allTerps.map(k => `<button type="button" class="chip ${libHas.includes(k)?'on':''}" data-h="${esc(k)}"><span class="dot" style="background:${col(k)}"></span>${esc(nm(k))}</button>`).join('')}</div>
@@ -622,10 +635,17 @@ function viewLibrary(){
   $('#tmax').oninput = e => { $('#maxv').textContent = +e.target.value >= maxTT ? 'any' : lbl(+e.target.value) };
   $('#tmin').onchange = e => { libMin = +e.target.value; viewLibrary() };
   $('#tmax').onchange = e => { libMax = +e.target.value >= maxTT ? 0 : +e.target.value; viewLibrary() };
+  for (const k of ['thc','cbd']) {
+    const M = RMAX[k], show = v => v ? v + '%' : 'any';
+    $('#'+k+'min').oninput = e => { $('#'+k+'minv').textContent = show(+e.target.value) };
+    $('#'+k+'max').oninput = e => { $('#'+k+'maxv').textContent = +e.target.value >= M ? 'any' : show(+e.target.value) };
+    $('#'+k+'min').onchange = e => { rng[k][0] = +e.target.value; viewLibrary() };
+    $('#'+k+'max').onchange = e => { rng[k][1] = +e.target.value >= M ? 0 : +e.target.value; viewLibrary() };
+  }
   V.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { libMode = b.dataset.mode; viewLibrary() });
   V.querySelectorAll('#hchips .chip').forEach(b => b.onclick = () => { const k = b.dataset.h; libHas = libHas.includes(k) ? libHas.filter(x => x !== k) : [...libHas, k]; viewLibrary() });
   $('#hall').onclick = () => { libHas = [...allTerps]; viewLibrary() };
-  $('#hclear').onclick = () => { libHas = []; libMin = 0; libMax = 0; viewLibrary() };
+  $('#hclear').onclick = () => { libHas = []; libMin = 0; libMax = 0; rng = { thc: [0, 0], cbd: [0, 0] }; viewLibrary() };
   V.querySelectorAll('[data-brandq]').forEach(b => b.onclick = () => { libQ = b.dataset.brandq; viewLibrary() });
 }
 function emptyMsg(){ return !ready ? 'Connecting to the library…' : dbErr ? esc(dbErr) : 'No products yet. <a href="#add">Add the first COA</a>.' }
