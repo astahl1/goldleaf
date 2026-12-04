@@ -20,6 +20,8 @@ const RECHECK_DAYS = +(process.env.RECHECK_DAYS || 7);
 const RETRY_GEOCODE_DAYS = 14;
 const MAX_BRANDS = +(process.env.MAX_BRANDS || 80);
 const CONCURRENCY = +(process.env.STORE_CONCURRENCY || 4);
+const MAX_STORE_SITES = +(process.env.MAX_STORE_SITES || 150);
+const DELIVERY_RECHECK_DAYS = +(process.env.DELIVERY_RECHECK_DAYS || 14);
 
 const readJson = async (f, d) => { try { return JSON.parse(await fs.readFile(f, 'utf8')) } catch { return d } };
 const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -32,6 +34,33 @@ export function isRetail(x) {
   // microbusinesses may sell from their own storefront
   return /MICR/i.test(code) && (x.retail_activities_sales_with === '1' || x.retail_activities_sales_no === '1');
 }
+
+// ---------- delivery ----------
+// The license data may carry a delivery flag (field names vary by release); use it when present.
+export function stateDelivery(x) {
+  for (const [k, v] of Object.entries(x || {})) if (/deliver/i.test(k) && /^(1|y|yes|true)$/i.test(clean(v))) return true;
+  return false;
+}
+// Does a dispensary's own website say it delivers? 'yes', 'no' (says it doesn't, or "coming soon"), or null (doesn't say).
+const DELIVERY_NO = /\b(no delivery|(do not|don'?t|does not|doesn'?t) (currently )?(offer )?deliver(y|ies)?|delivery (is )?(not|un)available|not (currently )?(offering|available for) delivery|delivery (is )?coming soon|coming soon:? delivery|pick ?-?up only|in-?store (purchases? |pick ?-?up )?only)\b/i;
+const DELIVERY_YES = /\b(we deliver|now delivering|delivering (to|in|across|throughout|now)|free delivery|same[- ]day delivery|delivery (is )?(now )?available|delivery (service|services|hours|zones?|areas?|radius|minimum|fee|orders?|menu|options?)|order (online )?for (delivery|pick ?-?up or delivery)|(pick ?-?up|pickup|in-?store) (&|and|or|\/) delivery|delivery (&|and|or|\/) (pick ?-?up|pickup|curbside)|get it delivered|delivered (to your door|right to you)|schedule (a |your )?delivery|cannabis delivery|weed delivery|dispensary delivery)\b/i;
+export function deliveryFromText(text) {
+  const t = clean(text);
+  if (DELIVERY_NO.test(t)) return 'no';
+  if (DELIVERY_YES.test(t)) return 'yes';
+  return null;
+}
+// a link on the store's own site whose label or path is about delivery
+export function findDeliveryLink(links, base) {
+  const host = new URL(base).host;
+  for (const { href, text } of links) {
+    let u; try { u = new URL(href, base) } catch { continue }
+    if (!/^https?:/.test(u.protocol) || u.host !== host) continue;
+    if (/\bdeliver(y|ies)\b/i.test(clean(text)) || /deliver(y|ies)/i.test(u.pathname)) return u.href;
+  }
+  return null;
+}
+export const siteUrl = w => { w = clean(w); if (!w || /\s/.test(w) || !/\./.test(w)) return ''; try { return new URL(/^https?:\/\//i.test(w) ? w : 'https://' + w).href } catch { return '' } };
 
 // ---------- address normalisation ----------
 const SUFFIX = { street: 'st', st: 'st', avenue: 'ave', ave: 'ave', av: 'ave', road: 'rd', rd: 'rd', boulevard: 'blvd', blvd: 'blvd', drive: 'dr', dr: 'dr',
@@ -175,6 +204,30 @@ async function checkBrand(ctx, brand, stores) {
   return out;
 }
 
+async function checkDelivery(ctx, store) {
+  const url = siteUrl(store.website);
+  const out = { status: 'unknown', page: '', seen: new Date().toISOString().slice(0, 10), via: 'website' };
+  const page = await ctx.newPage();
+  try {
+    if (!(await allowed(url))) { out.note = 'robots-disallowed'; return out }
+    await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => page.waitForLoadState('domcontentloaded'));
+    const home = await pageText(page);
+    let v = deliveryFromText(home);
+    if (v) { out.status = v; out.page = page.url(); return out }
+    const link = findDeliveryLink(await links(page), page.url());
+    if (link && (await allowed(link))) {
+      await sleep(1500);
+      const r = await page.goto(link, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => null);
+      const t = r && r.ok() ? await pageText(page) : '';
+      v = deliveryFromText(t);
+      // a "Delivery" page on the store's own site counts as advertising it unless the page says otherwise
+      out.status = v || (r && r.ok() ? 'yes' : 'unknown'); if (out.status !== 'unknown') out.page = page.url();
+    }
+  } catch (e) { out.note = /timeout/i.test(e.message) ? 'timeout' : 'error' }
+  finally { await page.close().catch(() => {}) }
+  return out;
+}
+
 async function main() {
   const r = await fetch(API, { headers: { 'user-agent': UA } });
   if (!r.ok) throw new Error('license data download failed: HTTP ' + r.status);
@@ -186,7 +239,7 @@ async function main() {
       type: clean(x.license_type), address: clean([x.address_line_1, x.address_line_2].filter(Boolean).join(', ')),
       city: clean(x.city), zip: clean(x.zip_code).slice(0, 5), county: clean(x.county), region: clean(x.region),
       operational: clean(x.operational_status), opened: clean(x.retail_date_opened_to_public).slice(0, 10),
-      hours: clean(x.hours_of_operation), website: clean(x.business_website),
+      hours: clean(x.hours_of_operation), website: clean(x.business_website), stateDelivery: stateDelivery(x),
     }))
     .filter(s => s.license);
   for (const s of stores) s.addressKey = addressKey(s.address);
@@ -217,11 +270,33 @@ async function main() {
     }));
     await browser.close();
   }
+  // dispensary delivery: the state's flag when present, else what the store's own website says
+  const prevDel = Object.fromEntries((prev.stores || []).filter(s => s.delivery?.via === 'website').map(s => [s.license, s.delivery]));
+  const delStale = s => { const p = prevDel[s.license]; return !p || Date.now() - Date.parse(p.seen) > DELIVERY_RECHECK_DAYS * 864e5 };
+  const isOpenStore = s => s.operational && !/^non/i.test(s.operational);
+  const delTodo = stores.filter(s => !s.stateDelivery && siteUrl(s.website) && delStale(s))
+    .sort((a, b) => isOpenStore(b) - isOpenStore(a) || !!prevDel[a.license] - !!prevDel[b.license]).slice(0, MAX_STORE_SITES);
+  console.log(`${stores.filter(s => siteUrl(s.website)).length} dispensary websites, checking ${delTodo.length} for delivery`);
+  const delRes = new Map();
+  if (delTodo.length && !process.env.SKIP_DELIVERY) {
+    const { chromium } = await import('playwright');
+    const browser = await chromium.launch();
+    const ctx = await browser.newContext({ userAgent: UA });
+    let i = 0;
+    await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+      while (i < delTodo.length) { const s = delTodo[i++]; const res = await checkDelivery(ctx, s); delRes.set(s.license, res); console.log(`  ${s.name}: delivery ${res.status}${res.note ? ' (' + res.note + ')' : ''}`) }
+    }));
+    await browser.close();
+  }
+  const deliveryOf = s => s.stateDelivery ? { status: 'yes', page: '', seen: new Date().toISOString().slice(0, 10), via: 'state' }
+    : delRes.get(s.license) || prevDel[s.license] || { status: 'unknown', via: siteUrl(s.website) ? 'website' : 'none' };
+  for (const s of stores) s.delivery = deliveryOf(s);
+
   const brandRows = uniq.map(b => results.get(b.license) || prevBrands[b.license]).filter(Boolean);
   const byStore = {};
   for (const b of brandRows) for (const m of b.stores || []) (byStore[m.license] ||= []).push({ brand: b.brand, license: b.license, page: b.page, how: m.how, seen: b.checkedAt.slice(0, 10) });
-  const outStores = stores.map(({ addressKey: _, ...s }) => ({ ...s, brands: byStore[s.license] || [] })).sort((a, b) => a.name.localeCompare(b.name));
+  const outStores = stores.map(({ addressKey: _, stateDelivery: __, ...s }) => ({ ...s, brands: byStore[s.license] || [] })).sort((a, b) => a.name.localeCompare(b.name));
   await fs.writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), stores: outStores, brands: brandRows }));
-  console.log(`${outStores.length} stores, ${outStores.filter(s => s.lat).length} on the map, ${brandRows.filter(b => b.stores?.length).length} brands linked to ${Object.keys(byStore).length} stores`);
+  console.log(`${outStores.length} stores, ${outStores.filter(s => s.lat).length} on the map, ${brandRows.filter(b => b.stores?.length).length} brands linked to ${Object.keys(byStore).length} stores, ${outStores.filter(s => s.delivery?.status === 'yes').length} advertise delivery`);
 }
 if (process.argv[1] && process.argv[1].endsWith('stores.mjs')) main().catch(e => { console.error(e); process.exit(1) });

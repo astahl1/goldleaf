@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert';
-import { addressKey, nameKey, matchStores, parseCensusCsv, findWtbLink, isRetail } from '../stores.mjs';
+import { addressKey, nameKey, matchStores, parseCensusCsv, findWtbLink, isRetail, deliveryFromText, findDeliveryLink, stateDelivery, siteUrl } from '../stores.mjs';
 test('normalizes street addresses', () => {
   assert.equal(addressKey('1027 6th Avenue, Suite 2'), '1027 6th ave');
   assert.equal(addressKey('815 West State Street'), '815 w state st');
@@ -33,4 +33,18 @@ test('keeps storefront licenses only', () => {
   assert.ok(isRetail({ license_type_code: 'OCMRETL', license_type: 'Adult-Use Retail Dispensary License' }));
   assert.ok(!isRetail({ license_type_code: 'OCMCULT', license_type: 'Adult-Use Cultivator License' }));
   assert.ok(isRetail({ license_type_code: 'OCMMICR', retail_activities_sales_with: '1' }));
+});
+test('reads delivery from a dispensary website', () => {
+  assert.equal(deliveryFromText('Shop online for in-store pickup or delivery. Same-day delivery across Brooklyn!'), 'yes');
+  assert.equal(deliveryFromText('Order ahead. Pickup only. Delivery coming soon.'), 'no');
+  assert.equal(deliveryFromText('Visit our store on Main St. Open 10-9.'), null);
+  assert.equal(deliveryFromText('We deliver to Manhattan and Queens'), 'yes');
+});
+test('finds a delivery page link on the same site', () => {
+  assert.equal(findDeliveryLink([{ href: 'https://other.example/delivery', text: 'Delivery' }, { href: '/menu', text: 'Menu' }, { href: '/delivery-info', text: 'Info' }], 'https://store.example/'), 'https://store.example/delivery-info');
+  assert.equal(findDeliveryLink([{ href: '/menu', text: 'Menu' }], 'https://store.example/'), null);
+});
+test('state delivery flag and website URLs', () => {
+  assert.ok(stateDelivery({ retail_delivery: '1' })); assert.ok(!stateDelivery({ retail_delivery: '0', city: 'Albany' }));
+  assert.equal(siteUrl('www.altadispensary.nyc'), 'https://www.altadispensary.nyc/'); assert.equal(siteUrl('n/a'), '');
 });
