@@ -925,7 +925,7 @@ function loadStores(){
 }
 const miles = (a, b) => { const R = 3958.8, r = x => x*Math.PI/180, dLa = r(b.lat-a.lat), dLo = r(b.lng-a.lng);
   const h = Math.sin(dLa/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)) };
-const isOpen = s => /^operational/i.test(s.operational||'');
+const isOpen = s => !!s.operational && !/^non/i.test(s.operational);
 const brandKey = p => p.licensee || '';
 // stores that list a product's brand (by its license, or by name when the license is missing)
 function storesForBrand(lic, name){
