@@ -55,6 +55,28 @@ function terpeneQuality(o) {
   if (o.totalTerpenes != null && (o.totalTerpenes > 12 || o.totalTerpenes < 0.02)) return 'suspect: total terpenes out of range';
   return 'ok';
 }
+// Indica / sativa as stated by the brand or lab. Never guessed from the strain name.
+// Ignores the botanical name "Cannabis sativa L." that most COAs print.
+function lineageFrom(txt, from) {
+  const t = String(txt || '').replace(/cannabis\s+sativa(\s+l\.?)?/gi, ' ');
+  if (!t.trim()) return null;
+  let indica = null, sativa = null, m;
+  if ((m = t.match(/(\d{1,3})\s*%\s*indica/i))) indica = +m[1];
+  if ((m = t.match(/(\d{1,3})\s*%\s*sativa/i))) sativa = +m[1];
+  if ((m = t.match(/\b(\d{2})\s*\/\s*(\d{2})\s*(indica|sativa)\b/i)) && +m[1] + +m[2] === 100) { const a = +m[1], b = +m[2]; if (/indica/i.test(m[3])) { indica = a; sativa = b } else { sativa = a; indica = b } }
+  if (indica != null && sativa == null && indica <= 100) sativa = 100 - indica;
+  if (sativa != null && indica == null && sativa <= 100) indica = 100 - sativa;
+  if (indica != null && (indica > 100 || indica + sativa !== 100)) indica = sativa = null;
+  let type = '';
+  if (/indica[\s-]*dominant/i.test(t)) type = 'Indica-dominant hybrid';
+  else if (/sativa[\s-]*dominant/i.test(t)) type = 'Sativa-dominant hybrid';
+  else if (/\bhybrid\b/i.test(t)) type = 'Hybrid';
+  else if (/\bindica\b/i.test(t) && !/\bsativa\b/i.test(t)) type = 'Indica';
+  else if (/\bsativa\b/i.test(t) && !/\bindica\b/i.test(t)) type = 'Sativa';
+  if (indica != null && indica > 0 && indica < 100 && !/dominant|hybrid/i.test(type)) type = indica > 50 ? 'Indica-dominant hybrid' : indica < 50 ? 'Sativa-dominant hybrid' : 'Hybrid';
+  if (indica === 100) type = 'Indica'; if (sativa === 100) type = 'Sativa';
+  return type ? { type, indica, sativa, from } : null;
+}
 function parseCOA(lines) {
   const text = lines.join('\n');
   const out = { terpenes: {}, warnings: [] };
@@ -135,6 +157,9 @@ function parseCOA(lines) {
   const pick = re => { const m = text.match(re); return m ? m[1].trim() : ''; };
   out.totalTHC = parseFloat(pick(/Total THC[^\n]*?([0-9]+\.?[0-9]*)\s*%/i)) || parseFloat(pick(/([0-9]+\.?[0-9]*)%\s*\n\s*Total THC\b/i)) || null;
   out.totalCBD = parseFloat(pick(/Total CBD[^\n]*?([0-9]+\.?[0-9]*)\s*%/i)) || parseFloat(pick(/([0-9]+\.?[0-9]*)%\s*\n\s*Total CBD\b/i)) || null;
+  // "Total CBD ND" / "<LOQ" means none detected: record 0 so the site can say ND
+  if (out.totalCBD == null && /Total CBD\b[^\n]{0,40}?(\bND\b|<\s?LOQ|<\s?MRL|\bBQL\b|\bBLQ\b|Not Detected)/i.test(text)) out.totalCBD = 0;
+  out.lineage = lineageFrom(lines.filter(l => /strain type|classification|lineage|genetics|dominan|\d\s*%\s*(indica|sativa)/i.test(l)).join('\n'), 'COA');
   out.sampleId = pick(/\b(S\d{2}-\d{4,6})\b/) || pick(/Sample ID[#:\s]*([A-Z0-9-]{5,})/i);
   out.reportDate = pick(/Report Date\s*:?\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/i);
   out.metrc = pick(/\b(1A4[0-9A-F]{21})\b/);
@@ -167,4 +192,4 @@ function parseCOA(lines) {
   if (!Object.keys(out.terpenes).length) out.warnings.push('No terpene table found');
   return out;
 }
-if (typeof module !== 'undefined') module.exports = { TERPS, linesFromItems, parseCOA, terpeneQuality };
+if (typeof module !== 'undefined') module.exports = { TERPS, linesFromItems, parseCOA, terpeneQuality, lineageFrom };

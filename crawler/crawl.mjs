@@ -9,7 +9,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { linesFromItems, parseCOA } = require('./coa-parser.cjs');
+const { linesFromItems, parseCOA, lineageFrom } = require('./coa-parser.cjs');
+const PARSER_V = 2;                                        // bump to re-read older products a few at a time
+let refreshLeft = +(process.env.REFRESH_BUDGET || 150);
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = process.env.OUT || path.join(ROOT, 'site/data/products.json');
@@ -163,6 +165,8 @@ function toProduct(src, item, coa) {
     terpenes: p.terpenes, coaUrl: item.url, sourcePage: src.url,
     verified: true, verification: 'Read from the lab COA linked on the brand’s own website',
     image: pickImage(item.image, meta['og:image']), imageSource: item.image ? 'brand COA page' : meta['og:image'] ? 'lab sample photo' : '',
+    lineage: lineageFrom([item.name, item.category].filter(Boolean).join(' '), 'brand product name') || p.lineage || null,
+    parserV: PARSER_V,
     terpUnit: p.terpUnit || '', status, crawledAt: new Date().toISOString(),
   };
 }
@@ -190,7 +194,7 @@ async function main() {
     if (!(await allowed(src.url))) { st.status = 'robots-disallowed'; log.push(`skip ${src.url}: robots.txt`); continue }
     let items = [];
     let all0 = [];
-    try { all0 = await discover(page, src); for (const c of src.coaUrls || []) if (!all0.some(x => x.url === c.url)) all0.push({ name: c.name || '', code: c.code || '', url: c.url, image: '' }); st.linksTotal = all0.length; items = all0.filter(it => !(cache[it.url]?.status === 'ok' && byUrl.has(it.url))).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
+    try { all0 = await discover(page, src); for (const c of src.coaUrls || []) if (!all0.some(x => x.url === c.url)) all0.push({ name: c.name || '', code: c.code || '', url: c.url, image: '' }); st.linksTotal = all0.length; items = all0.filter(it => !(cache[it.url]?.status === 'ok' && byUrl.has(it.url)) || ((byUrl.get(it.url).parserV || 1) < PARSER_V && refreshLeft-- > 0)).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
     st.links = st.linksTotal || 0; if (!st.links) st.status = 'no-coa-links';
     log.push(`${src.brand}: ${items.length} COA links`);
     // add photos to products read before images were collected
@@ -205,7 +209,12 @@ async function main() {
       if (!(await allowed(item.url))) { log.push(`  skip ${item.url}: robots.txt`); continue }
       try {
         const coa = await readCOA(ctx, item.url);
-        const prod = toProduct(src, item, coa);
+        let prod = toProduct(src, item, coa);
+        const was = byUrl.get(item.url);
+        if (was) {                                         // a refresh: never lose what an earlier read had
+          if (was.status === 'ok' && prod.status !== 'ok') prod = { ...was, parserV: PARSER_V };
+          else { if (!prod.image && was.image) { prod.image = was.image; prod.imageSource = was.imageSource } prod.id = was.id }
+        }
         byUrl.set(item.url, prod); cache[item.url] = { at: prod.crawledAt, status: prod.status };
         log.push(`  ${prod.status === 'ok' ? 'ok ' : prod.status} | ${prod.productName} | ${prod.lab || '?'} | ${prod.terpUnit}`);
         if (prod.status !== 'ok' && debugLeft > 0 && !debugged.has(src.url)) { debugged.add(src.url); debugLeft--; log.push(`  --- page text (${coa.kind}, ${coa.final || item.url}) ---\n` + coa.lines.slice(0, 120).slice(0, 90).map(l => '  | ' + l.slice(0, 140)).join('\n')) }
