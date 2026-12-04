@@ -6,6 +6,14 @@
 <meta name="description" content="New York cannabis products checked against their lab certificates of analysis.">
 <style>html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}img{max-width:100%}.leaflet-container{font:inherit;background:var(--panel)}
 .leaflet-popup-content{margin:12px 14px;min-width:200px}.popup .badge{white-space:normal}
+
+.bm{overflow:hidden}.bm svg{display:block;width:100%;height:auto;--bmf1:light-dark(#e7efe9,#1d2d26);--bmf2:light-dark(#d3e0d7,#16241e)}
+.bm-body path{fill:none;stroke:url(#bmg);stroke-width:30;stroke-linecap:round;stroke-linejoin:round}.bm-body path:nth-child(n+3):not(.bm-solid){stroke-width:36}.bm-body .bm-solid{fill:url(#bmg);stroke:none}
+.bm-c{cursor:pointer;outline:none}.bm-pill{fill:var(--bg);stroke:var(--line);stroke-width:1.5}.bm-t{fill:var(--ink);font-size:16px;font-weight:600}.bm-lead{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}.bm-dot{fill:var(--bg);stroke:var(--mute);stroke-width:2}
+.bm-c:hover .bm-pill,.bm-c:focus-visible .bm-pill{stroke:var(--leaf2);stroke-width:2.5}
+.bm-c.on .bm-pill{fill:var(--leaf2);stroke:var(--leaf2)}.bm-c.on .bm-t{fill:light-dark(#fff,#0c1512)}.bm-c.on .bm-lead{stroke:var(--goldfill);stroke-dasharray:none;stroke-width:2}.bm-c.on .bm-dot{fill:var(--goldfill);stroke:#fff;r:11}
+.bm .bm-chips{display:none;margin-top:8px}
+@media(max-width:640px){.bm svg{width:190%;margin-left:-45%}.bm-pill,.bm-t,.bm-lead{display:none}.bm .bm-chips{display:flex}}
 </style>
 </head>
 <body>
@@ -118,6 +126,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <a href="#stores" data-r="stores">Where to buy</a>
       <a href="#directory" data-r="directory">NY companies</a>
       <a href="#sources" data-r="sources">Sources</a>
+      <a href="#profile" data-r="profile">My profile</a>
       <a href="#me" data-r="me">My terpenes</a>
       <a href="#add" data-r="add">Add a COA</a>
       <a href="#research" data-r="research">Terpene research</a>
@@ -1003,7 +1012,7 @@ function storeCard(s){
   return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><b>${esc(s.name)}</b>${d!=null?`<span class="badge">${d<10?d.toFixed(1):Math.round(d)} mi</span>`:''}</div>
     <div class="small muted">${esc([s.address, s.city].filter(Boolean).join(', '))} ${esc(s.zip)}</div>
     ${s.brands.length?`<div class="small" style="margin-top:8px">Carries ${s.brands.map(b=>`<a href="${esc(b.page)}" rel="noopener" title="Listed on ${esc(b.brand)}’s where-to-buy page, checked ${esc(b.seen)}">${esc(b.brand)}</a>`).join(', ')}</div>`:''}
-    <div class="row small" style="margin-top:10px;gap:8px"><a class="badge ok" href="${esc(dir)}" rel="noopener" target="_blank">Directions</a>${web?`<a class="badge" href="${esc(web)}" rel="noopener" target="_blank">Website</a>`:''}${isOpen(s)?'':'<span class="badge warn">Not open yet</span>'}${s.hours?`<span class="badge" title="${esc(s.hours)}">Hours listed</span>`:''}</div></div>`;
+    <div class="row small" style="margin-top:10px;gap:8px"><a class="badge ok" href="${esc(dir)}" rel="noopener" target="_blank">Directions</a>${web?`<a class="badge" href="${esc(web)}" rel="noopener" target="_blank">Website</a>`:''}${s.delivery?.status==='yes'?`<a class="badge gold" href="${esc(s.delivery.page||web||'#')}" rel="noopener" target="_blank" title="${s.delivery.via==='state'?'State license data lists delivery':'The store’s website says it delivers, checked '+esc(s.delivery.seen||'')}">Delivers</a>`:''}${isOpen(s)?'':'<span class="badge warn">Not open yet</span>'}${s.hours?`<span class="badge" title="${esc(s.hours)}">Hours listed</span>`:''}</div></div>`;
 }
 function viewStores(lic){
   if (lic !== undefined) stBrand = lic;
@@ -1081,6 +1090,153 @@ function whereToBuy(p){
     <p class="small muted" style="margin:10px 0 0">This means the store stocks the brand, not that this batch is on the shelf today.</p>`;
 }
 
+// ---------- My profile: body map, ZIP + radius, nearest stores carrying products for my conditions ----------
+const PROF_KEY = 'gl-profile';
+let prof = { conds: [], radius: 15, delivery: false };
+try { prof = { ...prof, ...JSON.parse(localStorage.getItem(PROF_KEY)) } } catch {}
+let pfMap = null, pfLayer = null, pfMsg = '', pfShow = 30;
+const saveProf = () => { try { localStorage.setItem(PROF_KEY, JSON.stringify(prof)) } catch {} };
+// where each condition sits on the figure: [x, y] on the body, and which side its label goes
+const BODY_SPOTS = {
+  focus:[320,40,'L'], insomnia:[294,62,'L'], stress:[282,128,'L'], anxiety:[304,172,'L'], pain:[286,300,'L'],
+  mood:[346,48,'R'], glaucoma:[333,66,'R'], nausea:[338,226,'R'], appetite:[318,262,'R'], inflammation:[352,420,'R'],
+};
+const delivers = s => s.delivery?.status === 'yes';
+function bodyMap(){
+  const side = sd => CONDITIONS.filter(([k]) => (BODY_SPOTS[k]||[0,0,'R'])[2] === sd).sort((a,b) => (BODY_SPOTS[a[0]]||[0,600])[1] - (BODY_SPOTS[b[0]]||[0,600])[1]);
+  const lbl = ([k,l], i, sd) => {
+    const [x,y] = BODY_SPOTS[k] || [320,300], ly = 44 + i*96, w = 186, lx = sd === 'L' ? 14 : 640-14-w, ex = sd === 'L' ? lx+w : lx;
+    return `<g class="bm-c" data-c="${k}" role="button" tabindex="0" aria-pressed="${prof.conds.includes(k)}" aria-label="${esc(l)}">
+      <path class="bm-lead" d="M${ex},${ly} C${(ex+x)/2},${ly} ${(ex+x)/2},${y} ${x},${y}" fill="none"/>
+      <rect class="bm-pill" x="${lx}" y="${ly-20}" width="${w}" height="40" rx="20"/>
+      <text class="bm-t" x="${lx+w/2}" y="${ly+5}" text-anchor="middle">${esc(l.replace('Glaucoma-related pressure','Eye pressure'))}</text>
+      <circle class="bm-dot" cx="${x}" cy="${y}" r="9"/></g>`;
+  };
+  return `<svg viewBox="0 0 640 540" role="group" aria-label="Body map of conditions">
+    <defs><linearGradient id="bmg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--bmf1)"/><stop offset="1" stop-color="var(--bmf2)"/></linearGradient></defs>
+    <g class="bm-body">
+      <path d="M268,128 L236,226 L222,318" /><path d="M372,128 L404,226 L418,318" />
+      <path d="M298,300 L292,420 L290,522" /><path d="M342,300 L348,420 L350,522" />
+      <path class="bm-solid" d="M262,122 Q320,104 378,122 L392,204 Q386,262 372,306 L268,306 Q254,262 248,204 Z"/>
+      <rect class="bm-solid" x="306" y="90" width="28" height="26" rx="8"/>
+      <circle class="bm-solid" cx="320" cy="60" r="36"/>
+    </g>
+    ${['L','R'].map(sd => side(sd).map((c,i) => lbl(c,i,sd)).join('')).join('')}
+  </svg>`;
+}
+function profMatches(p){
+  const rs = researchFor(p), a = agg(p.id), hit = [];
+  let score = 0;
+  for (const c of prof.conds) {
+    const r = rs.find(o => o.c === c), rel = avg(a.c[c]);
+    if (r || rel) { hit.push(c); score += (r ? r.score : 0) + (rel ? rel : 0) }
+  }
+  return { hit, score };
+}
+function viewProfile(){
+  if (!stores) loadStores().then(() => { if (location.hash === '#profile') drawProfile(true) });
+  V.innerHTML = `
+  <div style="margin-bottom:12px"><h2>My profile</h2><p class="muted small" style="margin:4px 0 0;max-width:70ch">Tap what you’re hoping to find relief for. We’ll show products whose terpenes research links to it, or that people report helped, sold at the dispensaries nearest you.</p></div>
+  <div class="grid2">
+    <section class="panel bm" style="padding:10px">${bodyMap()}<div class="chips bm-chips" id="pfchips">${CONDITIONS.map(([k,l]) => `<button type="button" class="chip" data-c="${k}">${esc(l)}</button>`).join('')}</div></section>
+    <section class="panel" style="align-self:start">
+      <h3>Near you</h3>
+      <form id="pff" class="row" style="gap:8px;flex-wrap:nowrap;margin-top:10px"><input id="pfz" inputmode="numeric" autocomplete="postal-code" placeholder="ZIP code" aria-label="ZIP code" value="${esc(stLoc?.label?.startsWith('ZIP ') ? stLoc.label.slice(4) : '')}" style="flex:1"><button class="btn">Set</button></form>
+      <button class="btn ghost" id="pfme" type="button" style="margin-top:8px">Use my location</button>
+      <p class="small muted" id="pfmsg" style="margin:8px 0 0"></p>
+      <label for="pfr" style="display:block;margin-top:14px;font-weight:600">Within <span id="pfrv">${prof.radius}</span> miles</label>
+      <input type="range" id="pfr" min="1" max="100" step="1" value="${prof.radius}" style="padding:0;border:0">
+      <button type="button" class="btn ${prof.delivery?'':'ghost'}" id="pfd" aria-pressed="${prof.delivery}" style="margin-top:12px;width:100%;justify-content:center">🚚 ${prof.delivery?'Showing delivery only':'Show dispensaries that deliver'}</button>
+      <p class="small muted" style="margin:6px 0 0">Delivery means the dispensary’s own website (or the state’s license data) says it delivers online orders. Check delivery areas with the store.</p>
+      <div id="pfsum" class="small" style="margin-top:14px"></div>
+    </section>
+  </div>
+  <div id="pfmap" style="height:min(50vh,380px);border-radius:14px;border:1px solid var(--line);margin:18px 0;z-index:0"></div>
+  <div id="pfdel"></div>
+  <div id="pflist"></div>
+  <p class="note" style="margin-top:24px">Not medical advice. Matches come from terpene research (mostly in animals) and people’s own reports, not from clinical trials. “Sold at” means the store appears on the brand’s where-to-buy page, so it has stocked the brand; call ahead for a specific product. Talk with a clinician about any health condition.</p>`;
+  const toggle = k => { prof.conds = prof.conds.includes(k) ? prof.conds.filter(x => x !== k) : [...prof.conds, k]; saveProf(); pfShow = 30; drawProfile() };
+  V.querySelectorAll('.bm-c').forEach(g => { g.onclick = () => toggle(g.dataset.c); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(g.dataset.c) } } });
+  V.querySelectorAll('#pfchips .chip').forEach(b => b.onclick = () => toggle(b.dataset.c));
+  $('#pff').onsubmit = async e => { e.preventDefault(); const q = $('#pfz').value.trim(); if (!q) return; pfMsg = 'Looking up ' + q + '…'; $('#pfmsg').textContent = pfMsg;
+    try { const l = await findPlace(q); if (l) { setLoc(l); pfMsg = '' } else pfMsg = 'Couldn’t find that ZIP code.' } catch { pfMsg = 'The place search isn’t reachable right now. Try a ZIP that has a dispensary.' }
+    drawProfile(true) };
+  $('#pfme').onclick = () => { if (!navigator.geolocation) { pfMsg = 'Your browser can’t share its location.'; drawProfile(); return }
+    $('#pfmsg').textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(p => { setLoc({lat:p.coords.latitude, lng:p.coords.longitude, label:'My location'}); pfMsg = ''; drawProfile(true) },
+      () => { pfMsg = 'Location wasn’t shared. Type a ZIP code instead.'; drawProfile() }, {timeout:10000, maximumAge:600000}) };
+  $('#pfr').oninput = e => { prof.radius = +e.target.value; $('#pfrv').textContent = prof.radius; saveProf(); pfShow = 30; drawProfile(true) };
+  $('#pfd').onclick = () => { prof.delivery = !prof.delivery; saveProf(); const b = $('#pfd'); b.classList.toggle('ghost', !prof.delivery); b.setAttribute('aria-pressed', prof.delivery); b.textContent = '🚚 ' + (prof.delivery ? 'Showing delivery only' : 'Show dispensaries that deliver'); pfShow = 30; drawProfile(true) };
+  pfMap = null;
+  if (window.L) {
+    pfMap = L.map('pfmap', {scrollWheelZoom:false}).setView([42.9, -75.5], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(pfMap);
+    pfLayer = L.layerGroup().addTo(pfMap);
+  } else $('#pfmap').remove();
+  drawProfile(true);
+}
+function drawProfile(fit){
+  if (!$('#pflist')) return;
+  V.querySelectorAll('.bm-c').forEach(g => { const on = prof.conds.includes(g.dataset.c); g.classList.toggle('on', on); g.setAttribute('aria-pressed', on) });
+  V.querySelectorAll('#pfchips .chip').forEach(b => b.classList.toggle('on', prof.conds.includes(b.dataset.c)));
+  $('#pfmsg').textContent = pfMsg || (stLoc ? 'Searching around ' + (stLoc.label || 'you') + '.' : '');
+  const all = (stores?.stores || []).filter(s => isOpen(s) && s.lat);
+  const nearAll = stLoc ? all.map(s => [s, miles(stLoc, s)]).filter(x => x[1] <= prof.radius).sort((a,b) => a[1]-b[1]) : [];
+  const near = prof.delivery ? nearAll.filter(([s]) => delivers(s)) : nearAll;
+  const dist = new Map(near.map(([s,d]) => [s.license, d]));
+  // products for my conditions, with the nearest store (within the radius) that carries the brand
+  const brandStores = new Map();
+  const nearestFor = p => { const k = (p.licensee||'') + '|' + String(p.brand||'').toLowerCase();
+    if (!brandStores.has(k)) brandStores.set(k, storesForBrand(p.licensee, p.brand).filter(s => dist.has(s.license)).sort((a,b) => dist.get(a.license) - dist.get(b.license)));
+    return brandStores.get(k) };
+  let rows = prof.conds.length ? Object.values(products).map(p => ({ p, ...profMatches(p) })).filter(r => r.hit.length) : [];
+  if (stLoc) rows = rows.map(r => ({ ...r, st: nearestFor(r.p) })).filter(r => r.st.length).sort((a,b) => dist.get(a.st[0].license) - dist.get(b.st[0].license) || b.hit.length - a.hit.length || b.score - a.score);
+  else rows.sort((a,b) => b.hit.length - a.hit.length || b.score - a.score);
+  const carry = new Set(rows.flatMap(r => (r.st||[]).map(s => s.license)));
+  const nDel = all.filter(delivers).length, nChecked = all.filter(s => s.delivery && s.delivery.status !== 'unknown').length;
+  $('#pfsum').innerHTML = !stores ? 'Loading dispensaries…' : stLoc
+    ? `<b>${near.length}</b> ${prof.delivery ? 'delivering ' : ''}dispensar${near.length===1?'y':'ies'} within ${prof.radius} mi${prof.delivery ? ` <span class="muted">(of ${nearAll.length} open)</span>` : ''}${prof.conds.length ? ` · <b>${carry.size}</b> carry a brand with a match` : ''}`
+    : 'Enter a ZIP code to see what’s sold near you.';
+  // map
+  if (pfMap) {
+    pfLayer.clearLayers();
+    if (stLoc) {
+      const circ = L.circle([stLoc.lat, stLoc.lng], {radius: prof.radius*1609.34, color:'#2a6df4', weight:1, fillOpacity:.05}).addTo(pfLayer);
+      const leaf = getComputedStyle(document.documentElement).getPropertyValue('--leaf2').trim() || '#165a43';
+      for (const [s] of near) L.circleMarker([s.lat, s.lng], {radius: carry.has(s.license) ? 8 : 6, color:'#0e3b2c', weight:1, fillColor: carry.has(s.license) ? '#d4a73a' : leaf, fillOpacity:.9})
+        .bindPopup(storeCard(s).replace('class="card"', 'class="popup"')).addTo(pfLayer);
+      L.circleMarker([stLoc.lat, stLoc.lng], {radius:9, color:'#fff', weight:3, fillColor:'#2a6df4', fillOpacity:1}).bindTooltip(esc(stLoc.label||'You')).addTo(pfLayer);
+      if (fit) pfMap.fitBounds(circ.getBounds(), {padding:[10,10]});
+    }
+  }
+  // delivery list
+  $('#pfdel').innerHTML = !prof.delivery ? '' : `<section style="margin-bottom:18px"><h3 style="margin-bottom:10px">Dispensaries that advertise delivery${stLoc ? ` within ${prof.radius} mi` : ''}</h3>
+    ${!nChecked ? `<div class="empty">We haven’t checked dispensary websites for delivery yet. The nightly update reads each store’s site and fills this in.</div>`
+      : !stLoc ? `<p class="small muted">${nDel} open dispensar${nDel===1?'y says':'ies say'} they deliver. Enter a ZIP code to see the ones near you.</p>`
+      : near.length ? `<div class="cards">${near.slice(0, 24).map(([s]) => storeCard(s)).join('')}</div>`
+      : `<div class="empty">No dispensary within ${prof.radius} miles says it delivers. Try a larger radius. Delivery is known for ${nChecked} of ${all.length} open stores so far; the rest haven’t said or have no website on file.</div>`}</section>`;
+  // products
+  const cl = prof.conds.map(cname).join(', ');
+  if (!prof.conds.length) { $('#pflist').innerHTML = `<div class="empty">Tap a condition on the body map to see products for it.</div>`; return }
+  if (!ready) { $('#pflist').innerHTML = `<div class="empty">Loading products…</div>`; return }
+  const noRes = prof.conds.filter(c => !RESEARCH.some(x => x.c === c && EVID[x.e][2] > 0));
+  const shown = rows.slice(0, pfShow);
+  $('#pflist').innerHTML = `<h3 style="margin-bottom:6px">Products for ${esc(cl)} <span class="muted small">${rows.length} match${rows.length===1?'':'es'}${stLoc ? ', nearest first' : ''}</span></h3>
+    ${noRes.length ? `<p class="small muted" style="margin:0 0 10px">${esc(noRes.map(cname).join(', '))}: no terpene has research behind it, so products appear only once people report relief.</p>` : ''}
+    ${rows.length ? `<div class="cards">${shown.map(pfCard).join('')}</div>${rows.length > shown.length ? `<p style="margin-top:14px"><button type="button" class="btn ghost" id="pfmore">Show more (${rows.length - shown.length} left)</button></p>` : ''}`
+      : `<div class="empty">${stLoc ? `No store within ${prof.radius} miles${prof.delivery?' that delivers':''} is known to carry a matching product. Try a larger radius${prof.delivery?' or turn off delivery only':''}.` : 'No products match yet.'}</div>`}`;
+  const mb = $('#pfmore'); if (mb) mb.onclick = () => { pfShow += 30; drawProfile() };
+  function pfCard(r){
+    const p = r.p, s = r.st?.[0], d = s ? dist.get(s.license) : null, more = r.st ? r.st.length - 1 : 0, thc = +p.totalTHC;
+    return `<a class="card" href="#p-${encodeURIComponent(p.id)}">
+      <div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start">${thumb(p,56)}<div style="min-width:0"><h3>${esc(p.productName||p.strain)}</h3><div class="small muted">${esc(p.brand||'Unknown brand')}${p.matrix?' · '+esc(p.matrix):''}${isFinite(thc)&&p.totalTHC!=null&&p.totalTHC!==''?` · THC ${thc.toFixed(1)}%`:''}</div></div></div>
+      ${strip(p)}
+      <div class="row small" style="gap:6px">${r.hit.map(c => `<span class="badge ok">${esc(cname(c))}</span>`).join('')}</div>
+      ${s ? `<div class="small" style="margin-top:10px"><b>${d<10?d.toFixed(1):Math.round(d)} mi</b> · ${esc(s.name)}, ${esc(s.city)}${delivers(s)?' <span class="badge gold">Delivers</span>':''}${more?` <span class="muted">+${more} more nearby</span>`:''}</div>` : ''}
+    </a>`;
+  }
+}
+
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)) || 'library';
   const top = h.startsWith('p-') || h.startsWith('report-') || h.startsWith('t-') ? 'library' : h.startsWith('stores') ? 'stores' : h;
@@ -1089,7 +1245,7 @@ function route(){
   else if (h.startsWith('p-')) viewProduct(h.slice(2));
   else if (h.startsWith('report-')) viewReport(h.slice(7));
   else if (h.startsWith('stores')) viewStores(h.startsWith('stores-') ? h.slice(7) : undefined);
-  else ({scan:viewScan, me:viewMe, add:viewAdd, about:viewAbout, research:viewResearch, directory:viewDirectory, sources:viewSources}[h] || viewLibrary)();
+  else ({scan:viewScan, me:viewMe, profile:viewProfile, add:viewAdd, about:viewAbout, research:viewResearch, directory:viewDirectory, sources:viewSources}[h] || viewLibrary)();
 }
 let rt = 0; const rerender = () => { if (/^#(report-|add|scan|directory|sources|stores)/.test(location.hash)) return; const a = document.activeElement; if (a && a.matches('input,textarea,select') && !a.matches('#q')) return; clearTimeout(rt); rt = setTimeout(route, 30) };
 addEventListener('hashchange', () => { route(); scrollTo(0,0) });
