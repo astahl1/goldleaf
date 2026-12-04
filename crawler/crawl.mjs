@@ -190,7 +190,7 @@ async function main() {
     if (!(await allowed(src.url))) { st.status = 'robots-disallowed'; log.push(`skip ${src.url}: robots.txt`); continue }
     let items = [];
     let all0 = [];
-    try { all0 = await discover(page, src); st.linksTotal = all0.length; items = all0.filter(it => !(cache[it.url]?.status === 'ok' && byUrl.has(it.url))).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
+    try { all0 = await discover(page, src); for (const c of src.coaUrls || []) if (!all0.some(x => x.url === c.url)) all0.push({ name: c.name || '', code: c.code || '', url: c.url, image: '' }); st.linksTotal = all0.length; items = all0.filter(it => !(cache[it.url]?.status === 'ok' && byUrl.has(it.url))).slice(0, MAX_PER_SOURCE) } catch (e) { st.status = 'unreachable'; log.push(`discover failed ${src.url}: ${e.message}`); continue }
     st.links = st.linksTotal || 0; if (!st.links) st.status = 'no-coa-links';
     log.push(`${src.brand}: ${items.length} COA links`);
     // add photos to products read before images were collected
